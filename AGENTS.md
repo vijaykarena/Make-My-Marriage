@@ -15,3 +15,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Project status
+
+Read [the project status](docs/PROJECT_STATUS.md) before starting a major feature. Whenever you build or substantially extend a major feature, update the tracker in the same change. Add or revise a dated milestone with its status, what works, and any important limitations. Distinguish previews and scaffolding from working functionality. Skip routine fixes unless they change a milestone's status or scope.
