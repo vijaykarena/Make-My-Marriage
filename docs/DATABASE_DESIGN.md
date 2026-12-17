@@ -202,6 +202,8 @@ Generate random 32-byte tokens near dispatch; no plaintext persistence. If dispa
 | onboarding | Onboarding | R | {} | Optional-step completion flags, not access guard |
 | deletionRequestedAt | Date | C | — | When DELETING |
 
+Milestone 3.1 stores SHA-256 digests of the creation key and normalized request as `creationKey` and `creationDigest` on the wedding. Replay is scoped to the creator’s live membership and active workspace. No raw key is stored. When a capacity limit is configured, a shared revision in `weddingAdmission` serializes concurrent admissions.
+
 CouplePerson: `name String(120) R`, `imageAssetId Ref(MediaAsset) O`; no nested `_id`. GeoPoint: longitude -180..180 and latitude -90..90 finite Numbers; if using GeoJSON, `{type:'Point', coordinates:[longitude, latitude]}`. No geospatial index needed for external vendor discovery. Onboarding: boolean `eventsReviewed`, `checklistReviewed`, `managersReviewed`, default false; flags can mark skipped steps. The root `_id` is the workspace identifier.
 
 **Indexes:** `(status+,expiresAt+)` for expiry scan. No TTL. Do not store admin IDs as a second authorization source. Couple names are display metadata. Both admin slots are equal; role check is on Membership.

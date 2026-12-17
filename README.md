@@ -1,6 +1,6 @@
 # Make My Marriage
 
-A Next.js App Router wedding planner with a public homepage, a sample planner and account access. The homepage can run without credentials.
+A Next.js App Router wedding planner with a public homepage, a sample planner, account access and private wedding creation. The homepage can run without credentials.
 
 ## Local development
 
@@ -24,6 +24,10 @@ Set these server-only values in the ignored `.env.local` file. Start from [the t
 
 Registration, resend and password recovery require email configuration. The server stores a job in Atlas and attempts delivery through Brevo after returning an accepted response. The response does not guarantee delivery. Verification links expire after 24 hours and password reset links after 30 minutes. Production quota handling and recovery of interrupted jobs remain pending.
 
+## Wedding setup
+
+Sign in and choose **Create Our Wedding**. The form submits a confirmed date in India time. Creation saves the wedding and the first administrator together. Returning members land on `/dashboard`. Invitations and optional onboarding steps are pending. Set `MAX_ACTIVE_WEDDINGS` only if a deployment needs a capacity limit.
+
 ## Checks
 
 - `npm run lint` runs ESLint.
@@ -32,6 +36,8 @@ Registration, resend and password recovery require email configuration. The serv
 - `npm run build` creates a production build. Use `npm start` to serve it.
 
 Run `npm test` for Vitest and `npm run test:e2e` for Playwright navigation checks. Use Playwright Chromium or set `CHROME_CHANNEL=chrome`. Tests simulate the email API and do not send mail.
+
+Run `npm run build` and then `npm run test:wedding` for the isolated browser suite. It needs `mongod` on PATH and Playwright Chromium or `CHROME_CHANNEL=chrome`. The runner starts a temporary loopback replica set with synthetic accounts, disables email, tests the production build on a separate port and removes its test directory on exit. It does not use Atlas.
 
 ## Structure
 

@@ -1,3 +1,4 @@
+import { connect as connectDatabase } from "@/lib/db";
 import mongoose, { Schema, type Model, type InferSchemaType } from "mongoose";
 import { createHmac } from "node:crypto";
 
@@ -83,32 +84,9 @@ const Counter = model(
   "authCounters",
 );
 
-let ready: Promise<unknown> | undefined;
 export async function connect() {
-  const { MONGODB_URI, MONGODB_DB_NAME, AUTH_SECRET, RATE_LIMIT_HMAC_SECRET } =
-    process.env;
-  if (
-    !MONGODB_URI?.startsWith("mongodb+srv://") ||
-    !MONGODB_DB_NAME ||
-    !AUTH_SECRET ||
-    !RATE_LIMIT_HMAC_SECRET
-  )
-    throw Error(
-      "Configure MongoDB Atlas and the account secrets in .env.local",
-    );
-  ready ??= mongoose
-    .connect(MONGODB_URI, {
-      dbName: MONGODB_DB_NAME,
-      serverSelectionTimeoutMS: 4000,
-    })
-    .then(() =>
-      Promise.all([User.init(), Token.init(), Mail.init(), Counter.init()]),
-    )
-    .catch((error) => {
-      ready = undefined;
-      throw error;
-    });
-  await ready;
+  await connectDatabase();
+  await Promise.all([User.init(), Token.init(), Mail.init(), Counter.init()]);
 }
 export async function limited(scope: string, key: string, max: number) {
   const window = 900000;

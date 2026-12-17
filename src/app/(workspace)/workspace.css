@@ -1,0 +1,503 @@
+.workspace {
+  --wine: #8c354e;
+  --line: #e9d7d2;
+  --serif: var(--cormorant), serif;
+  color: #302327;
+  background: #fff9f6;
+  min-height: 100svh;
+  font:
+    400 16px/1.55 var(--inter),
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.workspace :focus-visible {
+  outline: 3px solid #b65d70;
+  outline-offset: 3px;
+}
+.workspace button,
+.workspace a {
+  cursor: pointer;
+  color: var(--wine);
+  font-weight: 600;
+}
+.workspace button:disabled {
+  cursor: wait;
+  opacity: 0.75;
+}
+.ws-header,
+.workspace .brand,
+.ws-progress,
+.ws-progress li,
+.ws-primary,
+.ws-preview p,
+.ws-monogram,
+.ws-dashboard dt,
+.ws-dashboard .ws-kicker,
+.ws-grid small,
+.ws-choice,
+.ws-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ws-header {
+  padding: 16px 5%;
+  border-bottom: 1px solid var(--line);
+  background: #fffdfb;
+  gap: 14px;
+  font-size: 14px;
+}
+.workspace .brand {
+  color: #302327;
+  font: 600 28px/1 var(--serif);
+  letter-spacing: -0.04em;
+  margin-right: auto;
+}
+.workspace .brand svg {
+  color: var(--wine);
+  width: 38px;
+}
+.ws-avatar,
+.ws-symbol,
+.ws-monogram span,
+.ws-progress span {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--wine);
+  background: #f8e5e4;
+  font-weight: 600;
+}
+.ws-avatar {
+  width: 39px;
+  height: 39px;
+  flex: none;
+}
+.ws-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 20vw;
+}
+.ws-header button {
+  border-left: 1px solid var(--line);
+  padding: 6px 0 6px 20px;
+}
+.workspace main {
+  width: min(1130px, 90%);
+  margin: auto;
+  padding-bottom: 60px;
+}
+.workspace h1,
+.workspace h2 {
+  font: 500 clamp(42px, 4.3vw, 66px)/1.04 var(--serif);
+  letter-spacing: -0.038em;
+  text-wrap: balance;
+}
+.workspace h2 {
+  font-size: clamp(32px, 2.9vw, 43px);
+}
+.workspace em {
+  color: var(--wine);
+}
+.workspace p {
+  color: #695357;
+}
+.workspace .ws-kicker,
+.ws-preview .ws-photo span,
+.ws-dashboard dt {
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.17em;
+  font-weight: 700;
+  color: var(--wine);
+}
+.workspace .ws-primary {
+  background: var(--wine);
+  color: white;
+  border-radius: 9px;
+  justify-content: center;
+  min-height: 52px;
+  font-size: 15px;
+  padding: 12px 22px;
+  gap: 15px;
+}
+.workspace .ws-primary:hover {
+  background: #742239;
+}
+.ws-welcome {
+  text-align: center;
+  padding-top: clamp(48px, 9vh, 110px);
+}
+.ws-welcome h1,
+.ws-grid h1 {
+  margin: 13px 0;
+}
+.ws-options {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 22px;
+  margin-top: 48px;
+  text-align: left;
+}
+.ws-create,
+.ws-invite,
+.ws-preview,
+.ws-dashboard dl {
+  border-radius: 22px;
+  background: white;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  box-shadow: 0 12px 35px #52203108;
+}
+.ws-create {
+  display: grid;
+  grid-template-columns: 37% 1fr;
+}
+.ws-arch {
+  background:
+    linear-gradient(0deg, #71352728, transparent),
+    url(/home/arch.webp) center/cover;
+}
+.ws-create > div + div,
+.ws-invite {
+  padding: clamp(26px, 3vw, 46px);
+}
+.ws-symbol {
+  width: 55px;
+  height: 55px;
+  margin-bottom: 28px;
+}
+.ws-options h2 {
+  margin: 12px 0;
+}
+.ws-options .ws-primary {
+  margin-top: 26px;
+}
+.ws-invite {
+  background: linear-gradient(130deg, #fffefd, #fcf0e9);
+}
+.ws-progress {
+  justify-content: space-between;
+  margin: 32px 0 45px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  color: #785f61;
+}
+.ws-progress span {
+  font-size: 12px;
+  width: 29px;
+  height: 29px;
+  border: 1px solid var(--line);
+  background: white;
+}
+.ws-progress [aria-current] {
+  color: var(--wine);
+  font-weight: 600;
+}
+.ws-progress [aria-current] span {
+  background: var(--wine);
+  color: white;
+}
+.ws-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 7%;
+  align-items: start;
+}
+.ws-grid h1 {
+  font-size: clamp(40px, 3.6vw, 54px);
+}
+.ws-grid form > p:not(.ws-kicker) {
+  font-size: 15px;
+}
+.ws-grid fieldset,
+.ws-pair,
+.ws-title {
+  margin-top: 21px;
+}
+.ws-grid fieldset .ws-pair {
+  margin-top: 8px;
+}
+.ws-grid label,
+.ws-grid legend {
+  font-weight: 500;
+  font-size: 14px;
+}
+.ws-grid fieldset {
+  min-width: 0;
+}
+.ws-pair {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ws-choice,
+.ws-grid input:not([type="radio"]) {
+  border-radius: 9px;
+  border: 1px solid #dac0c4;
+  background: #fff;
+  min-width: 0;
+  height: 49px;
+  padding: 0 15px;
+  width: 100%;
+}
+.ws-grid input:not([type="radio"]) {
+  display: block;
+  font-size: 16px;
+  font-weight: 400;
+  margin-top: 7px;
+}
+.ws-grid input::placeholder {
+  color: #90797a;
+  font-size: 14px;
+}
+.ws-choice {
+  cursor: pointer;
+}
+.ws-choice:has(:checked) {
+  background: #f9e8e9;
+  border-color: var(--wine);
+  color: var(--wine);
+}
+.ws-choice input {
+  accent-color: var(--wine);
+  width: 18px;
+  height: 18px;
+}
+.ws-title {
+  justify-content: space-between;
+}
+.ws-title button {
+  font-size: 12px;
+}
+.ws-grid .ws-primary {
+  width: 100%;
+  margin: 28px 0 13px;
+}
+.ws-grid small {
+  color: #70575c;
+  justify-content: center;
+  font-size: 12px;
+}
+.workspace [role="alert"] {
+  display: block;
+  font-size: 13px;
+  color: #9d253a;
+  margin-top: 6px;
+}
+.ws-preview {
+  text-align: center;
+  padding-bottom: 35px;
+  position: sticky;
+  top: 24px;
+}
+.ws-photo {
+  height: clamp(180px, 17vw, 270px);
+  background:
+    linear-gradient(160deg, #40162566, transparent 65%),
+    url(/home/floral.webp) center/cover;
+  text-align: left;
+  padding: 20px;
+}
+.ws-preview .ws-photo span {
+  display: inline-block;
+  background: #fffcf6ee;
+  padding: 7px 14px;
+  border-radius: 30px;
+  font-size: 10px;
+}
+.ws-monogram {
+  justify-content: center;
+  margin: -39px auto 22px;
+  color: var(--wine);
+  background: white;
+  width: 181px;
+  padding: 6px;
+  gap: 4px;
+  border-radius: 60px;
+}
+.ws-monogram span {
+  font: 600 26px var(--serif);
+  width: 69px;
+  height: 69px;
+}
+.ws-monogram span:last-child {
+  background: #f4e8ce;
+  color: #84552d;
+}
+.ws-preview h2 {
+  margin: 0 24px 14px;
+}
+.ws-preview p {
+  justify-content: center;
+  margin: 9px 24px;
+  font-size: 15px;
+}
+.ws-preview svg {
+  color: var(--wine);
+  flex-shrink: 0;
+}
+.ws-preview hr {
+  margin: 24px auto;
+  width: 80%;
+  border-color: var(--line);
+}
+.ws-preview strong,
+.ws-cover strong {
+  display: inline-block;
+  border-radius: 30px;
+  color: var(--wine);
+  background: #fae9e8;
+  font-size: 14px;
+  font-weight: 600;
+  margin-top: 18px;
+  padding: 8px 18px;
+}
+.ws-dashboard {
+  padding-top: clamp(28px, 6vh, 70px);
+}
+.ws-cover {
+  text-align: center;
+  background:
+    linear-gradient(#280b1c70, #2a0f1b9e),
+    url(/home/mandap.webp) center/cover;
+  border-radius: 24px;
+  color: white;
+  padding: clamp(76px, 12vh, 154px) 6%;
+}
+.ws-dashboard .ws-kicker {
+  justify-content: center;
+  color: #ffe6bb;
+  margin-bottom: 24px;
+}
+.ws-cover h1 {
+  font-size: clamp(48px, 6vw, 88px);
+}
+.ws-cover h1 + p {
+  color: white;
+  font: 500 clamp(24px, 2.4vw, 36px) var(--serif);
+  margin: 14px 0;
+}
+.ws-cover em {
+  color: #f7d8a2;
+}
+.ws-dashboard dl {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 24px;
+  padding: 32px 0;
+}
+.ws-dashboard dl div {
+  padding: 0 32px;
+}
+.ws-dashboard dl div + div {
+  border-left: 1px solid var(--line);
+}
+.ws-dashboard dd {
+  margin-top: 10px;
+  font: 600 27px/1.1 var(--serif);
+}
+@media (max-width: 980px) {
+  .ws-options {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ws-create {
+    display: block;
+  }
+  .ws-arch {
+    height: 145px;
+  }
+  .ws-grid {
+    gap: 4%;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+  .ws-progress li {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .ws-progress span {
+    height: 23px;
+    width: 23px;
+  }
+}
+@media (max-width: 800px) {
+  .ws-grid,
+  .ws-options,
+  .ws-dashboard dl {
+    display: block;
+  }
+  .workspace main {
+    max-width: 580px;
+  }
+  .ws-progress,
+  .ws-name {
+    display: none;
+  }
+  .ws-details {
+    padding-top: 32px;
+  }
+  .ws-preview,
+  .ws-invite {
+    margin-top: 24px;
+  }
+  .ws-preview {
+    position: static;
+  }
+  .ws-header {
+    gap: 10px;
+    font-size: 12px;
+    padding: 12px 4%;
+  }
+  .workspace .brand {
+    font-size: clamp(19px, 4.8vw, 25px);
+    gap: 4px;
+  }
+  .workspace .brand svg {
+    width: 26px;
+  }
+  .ws-header button {
+    padding-left: 10px;
+  }
+  .ws-dashboard dl div + div {
+    padding-top: 20px;
+    border: 0;
+  }
+  .ws-dashboard dl div {
+    padding: 0 24px;
+  }
+  .ws-cover {
+    background-image:
+      linear-gradient(#280b1c70, #2a0f1b9e), url(/home/mandap-mobile.webp);
+  }
+  .ws-options {
+    margin-top: 32px;
+  }
+}
+@media (max-width: 550px) {
+  .ws-avatar {
+    display: none;
+  }
+  .ws-grid form > .ws-pair {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .ws-grid small {
+    align-items: flex-start;
+  }
+  .ws-grid input[type="date"] {
+    appearance: none;
+  }
+  .ws-header:has(a[href="/welcome"]) button {
+    display: none;
+  }
+  .ws-welcome {
+    padding-top: 34px;
+  }
+  .ws-symbol {
+    width: 44px;
+    height: 44px;
+    margin-bottom: 16px;
+  }
+}

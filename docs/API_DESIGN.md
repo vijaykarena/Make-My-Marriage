@@ -290,6 +290,8 @@ Registration duplicate email does not disclose existence; durable verification i
 
 ### 5.2 Wedding workspace & onboarding (FR-02.01–05)
 
+Milestone 3.1 implements WED-01 and WED-02. WED-01 requires the form’s server-rendered account ID in `X-Expected-Account-Id`. A missing or mismatched value returns 409 `ACCOUNT_CHANGED` before any writes. Only the authenticated session supplies the creator identity. Creation requires a `partner` declaration of `bride` or `groom` alongside `title`, `bride.name`, `groom.name`, `primaryDate` and `city`. The declaration is only used during setup. The server assigns Asia/Kolkata and derives ownership from the verified session. Additional WeddingInput fields are reserved for later milestones.
+
 | ID | Method / path | Access | Request | Success | Specific failure |
 |---|---|---|---|---|---|
 | WED-01 | POST V/weddings | NEW, I | WeddingInput (no preexisting asset attachment unless owned in same transaction; normally upload after create) | 201 Wedding | 409 ACTIVE_MEMBERSHIP_EXISTS; 429 admission limit |

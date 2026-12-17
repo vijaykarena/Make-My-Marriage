@@ -1,9 +1,19 @@
-import { getServerSession, type NextAuthOptions } from "next-auth";
+import {
+  getServerSession,
+  type DefaultSession,
+  type NextAuthOptions,
+} from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import argon2 from "argon2";
 import { randomBytes } from "node:crypto";
 import { connect, User, limited, clientAddress } from "./db";
 import { login } from "./schema";
+
+declare module "next-auth" {
+  interface Session {
+    user: NonNullable<DefaultSession["user"]> & { id: string };
+  }
+}
 
 export function hash(password: string) {
   return argon2.hash(password, {
@@ -56,6 +66,10 @@ export const options: NextAuthOptions = {
     }),
   ],
   callbacks: {
+    session({ session, token }) {
+      session.user.id = token.sub!;
+      return session;
+    },
     async jwt({ token, user }) {
       if (user) {
         token.version = (user as typeof user & { version: number }).version;
@@ -85,6 +99,22 @@ export const options: NextAuthOptions = {
   },
 };
 export async function currentUser() {
-  const session = await getServerSession(options);
+  // Keep the write guard server-side. The public session endpoint does not receive it.
+  const session = await getServerSession({
+    ...options,
+    callbacks: {
+      ...options.callbacks,
+      session({ session, token }) {
+        return {
+          ...session,
+          user: {
+            ...session.user,
+            id: token.sub!,
+            version: token.version as number,
+          },
+        };
+      },
+    },
+  });
   return session?.user;
 }

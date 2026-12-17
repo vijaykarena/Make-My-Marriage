@@ -1,8 +1,18 @@
 # Make My Marriage project status
 
-The homepage and account access are complete for development. The planner preview uses sample data. Couples cannot yet create a wedding or save plans.
+Signed-in couples can create a private wedding and return to its overview. The homepage planner remains a sample.
 
 ## Milestones
+
+### 2026-12-17 · Milestone 3.1 — Wedding creation and workspace overview (complete)
+
+- A verified user can choose Bride or Groom, edit the prefilled name, customize the suggested title, preview the wedding and submit today’s date or a future date in India time.
+- A single transaction creates the wedding and first administrator membership. Retrying the same request returns the saved wedding. The overview includes the names, location, date, countdown and signed-in member’s role.
+- Returning members go directly to the overview. The initial access window ends seven days after the wedding day. Scheduled cleanup and ceremony-based rescheduling are pending.
+- Signed-in visitors see a Dashboard link on the homepage. When the account changes across tabs, the workspace hides the previous account’s content and clears open drafts. The server rejects submissions from the previous account.
+- Account details remain available when a wedding expires or is pending deletion. The account API returns `membership: null` and the wedding details endpoint returns HTTP 410.
+- Invitations, photos, optional onboarding steps, saved drafts, settings and full dashboard features remain out of scope. Changes before creation do not survive a reload.
+- Vijay manually confirmed sign-in and wedding creation. All 12 unit tests and 8 browser tests passed. The automated wedding tests used an isolated local database.
 
 ### 2026-12-17 · Account access — Manually tested
 

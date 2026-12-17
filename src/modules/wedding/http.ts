@@ -1,0 +1,71 @@
+import { currentUser } from "@/modules/auth/session";
+import { WeddingError } from "./service";
+
+type Actor = NonNullable<Awaited<ReturnType<typeof currentUser>>>;
+export async function weddingRequest(
+  run: (actor: Actor) => Promise<unknown>,
+  status = 200,
+) {
+  const requestId = crypto.randomUUID();
+  const headers = {
+    "Cache-Control": "private, no-store",
+    "X-Request-Id": requestId,
+  };
+  try {
+    const user = await currentUser();
+    if (!user) throw new WeddingError(401, "UNAUTHENTICATED");
+    const data = await run(user);
+    return Response.json({ data, meta: { requestId } }, { status, headers });
+  } catch (error) {
+    const failure =
+      error instanceof WeddingError
+        ? error
+        : new WeddingError(503, "UNAVAILABLE");
+    if (failure.status === 503)
+      console.error(
+        "Wedding request failed",
+        requestId,
+        error instanceof Error ? error.name : "Unknown",
+      );
+    return Response.json(
+      { error: { code: failure.message, requestId } },
+      { status: failure.status, headers },
+    );
+  }
+}
+
+export async function readInput(req: Request) {
+  if (
+    !process.env.APP_BASE_URL ||
+    req.headers.get("origin") !== new URL(process.env.APP_BASE_URL).origin
+  )
+    throw new WeddingError(403, "FORBIDDEN");
+  if (req.headers.get("content-type")?.split(";")[0] !== "application/json")
+    throw new WeddingError(415, "UNSUPPORTED_MEDIA_TYPE");
+  if (new URL(req.url).search) throw new WeddingError(422, "INVALID_INPUT");
+  const key = req.headers.get("idempotency-key");
+  if (!key || !/^\S{16,128}$/.test(key))
+    throw new WeddingError(422, "INVALID_KEY");
+  const reader = req.body?.getReader();
+  if (!reader) throw new WeddingError(400, "INVALID_JSON");
+  const chunks = [];
+  let size = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > 8192) {
+      await reader.cancel();
+      throw new WeddingError(413, "TOO_LARGE");
+    }
+    chunks.push(value);
+  }
+  try {
+    return {
+      key,
+      body: JSON.parse(Buffer.concat(chunks).toString()) as unknown,
+    };
+  } catch {
+    throw new WeddingError(400, "INVALID_JSON");
+  }
+}

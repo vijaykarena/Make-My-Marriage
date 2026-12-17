@@ -2,6 +2,7 @@
 
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import Link from "next/link";
+import { SessionProvider, useSession } from "next-auth/react";
 import { useEffect, useRef, useState } from "react";
 
 const links = [
@@ -9,7 +10,6 @@ const links = [
   ["How It Works", "#how-it-works"],
   ["Wedding Websites", "#wedding-websites"],
   ["FAQ", "#faq"],
-  ["Sign In", "/sign-in"],
 ];
 
 export function Brand() {
@@ -35,6 +35,16 @@ export function Brand() {
 }
 
 export function Header() {
+  return (
+    <SessionProvider>
+      <HomeNavigation />
+    </SessionProvider>
+  );
+}
+
+function HomeNavigation() {
+  const { status } = useSession();
+  const signedIn = status === "authenticated";
   const [open, setOpen] = useState(false);
   const [pastTop, setPastTop] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -86,10 +96,20 @@ export function Header() {
               {label}
             </Link>
           ))}
+          {status === "unauthenticated" && <Link href="/sign-in">Sign In</Link>}
         </nav>
-        <Link className="nav-cta" href="/register">
-          Get Started <ArrowUpRight size={17} />
-        </Link>
+        {status === "loading" ? (
+          <span aria-hidden="true" className="nav-cta invisible">
+            Dashboard
+          </span>
+        ) : (
+          <Link
+            className="nav-cta"
+            href={signedIn ? "/dashboard" : "/register"}
+          >
+            {signedIn ? "Dashboard" : "Get Started"} <ArrowUpRight size={17} />
+          </Link>
+        )}
       </div>
     </header>
   );

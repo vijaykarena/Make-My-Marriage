@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { signIn } from "next-auth/react";
+import { getSession, signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { Check, Mail, Eye, EyeOff } from "lucide-react";
 import { login as loginSchema, requests } from "./schema";
@@ -150,6 +150,8 @@ export function AccountForm({ mode: step }: { mode: Mode }) {
           callbackUrl: "/welcome",
         });
         if (result?.ok && !result.error) {
+          // Notify other tabs even when the sign-in form has no SessionProvider.
+          await getSession();
           window.location.replace("/welcome");
           return;
         }
