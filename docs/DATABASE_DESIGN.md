@@ -142,7 +142,7 @@ Personal account survives wedding expiration. Membership is a separate source of
 | name | String(120) | R | — | Profile name |
 | email | String(254) | R | — | Display/delivery email, validated |
 | emailNormalized | String(254) | R | — | Canonical lower-case trimmed address; no provider-specific dot/plus removal |
-| passwordHash | String(512) | R | — | Argon2id encoded hash; select:false |
+| passwordHash | String(512) | C | — | Required once verified. Set by the mailbox owner during verification. Argon2id encoded hash with select:false. |
 | verifiedAt | Date or null | R | null | Login only after verification |
 | sessionVersion | Int(0..safe max) | R | 0 | Increment on reset/change/security revocation |
 | status | Enum ACTIVE, SUSPENDED, DELETING | R | ACTIVE | Server managed |
@@ -172,7 +172,7 @@ Email change requires verification before replacing canonical address (proposed:
 
 **Indexes:** `U(tokenHash+)`; `(userId+,purpose+,createdAt-)`; `TTL(expiresAt+,0)`.
 
-Generate random 32-byte tokens near dispatch; no plaintext persistence. If dispatch retry needs the same token, encrypt narrowly scoped token material in Job, expire and scrub it. Resend may rotate safely. Check expiry explicitly even if TTL has not run. Consume and update user in one transaction; GET link scanners do not consume tokens.
+Generate random 32-byte tokens near dispatch; no plaintext persistence. If dispatch retry needs the same token, encrypt narrowly scoped token material in Job, expire and scrub it. Resending leaves earlier links valid until expiry or successful use. On success, revoke unused links for the same account, purpose and session version in the same transaction. Check expiry explicitly even if TTL has not run. Consume and update user in one transaction; GET link scanners do not consume tokens.
 
 ### 4.3 `weddings` — Wedding (tenant root)
 

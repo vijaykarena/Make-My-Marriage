@@ -251,12 +251,12 @@ sequenceDiagram
     participant N as Next.js
     participant D as MongoDB
     participant E as Email queue/provider
-    B->>N: Register email/password
+    B->>N: Register name and email
     N->>D: Create user and verification intent
     N->>E: Queue verification
     E-->>B: Verification link when sent
-    B->>N: Confirm verification token
-    N->>D: Consume token and mark verified atomically
+    B->>N: Confirm verification token and choose password
+    N->>D: Consume token, set password hash and mark verified atomically
     B->>N: Auth.js credentials sign-in
     N->>D: Read user and verify hash
     N-->>B: Secure session cookie

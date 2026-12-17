@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Image from "next/image";
 import {
   ArrowRight,
@@ -98,17 +99,17 @@ const questions = [
 ];
 function PlannerLink() {
   return (
-    <a className="action" href="#planner">
+    <Link className="action" href="#planner">
       Preview the Planner <ArrowRight size={18} />
-    </a>
+    </Link>
   );
 }
 export default function Home() {
   return (
     <div className="home" id="home">
-      <a href="#main" className="skip">
+      <Link href="#main" className="skip">
         Skip to content
-      </a>
+      </Link>
       <Header />
       <main id="main">
         <section className="hero">
@@ -139,18 +140,18 @@ export default function Home() {
             </p>
             <div className="actions">
               <PlannerLink />
-              <a className="action outline-action" href="#features">
+              <Link className="action outline-action" href="#features">
                 Explore Features
-              </a>
+              </Link>
             </div>
             <p className="reassurance">
               Free to use <span>·</span> No subscriptions <span>·</span>{" "}
               <strong>Made for Indian weddings</strong>
             </p>
           </div>
-          <a className="scroll-cue" href="#planner">
+          <Link className="scroll-cue" href="#planner">
             Scroll <ChevronDown size={21} strokeWidth={1.4} />
-          </a>
+          </Link>
         </section>
         <section id="planner" className="wrap section split">
           <div>
@@ -208,9 +209,9 @@ export default function Home() {
               to help, then let each person choose a responsibility. Everyone
               can see who’s bringing the garlands and what’s still open.
             </p>
-            <a className="text-link" href="#how-it-works">
+            <Link className="text-link" href="#how-it-works">
               See how it works <ArrowRight size={17} />
-            </a>
+            </Link>
           </div>
         </section>
         <section id="wedding-websites" className="tinted">
@@ -334,10 +335,10 @@ export default function Home() {
       </main>
       <footer className="wrap">
         <Brand />
-        <a href="#features">Features</a>
-        <a href="#how-it-works">How It Works</a>
-        <a href="#faq">FAQ</a>
-        <a href="#home">Back to top ↑</a>
+        <Link href="#features">Features</Link>
+        <Link href="#how-it-works">How It Works</Link>
+        <Link href="#faq">FAQ</Link>
+        <Link href="#home">Back to top ↑</Link>
       </footer>
     </div>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowUpRight, Menu, X } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 const links = [
@@ -8,11 +9,12 @@ const links = [
   ["How It Works", "#how-it-works"],
   ["Wedding Websites", "#wedding-websites"],
   ["FAQ", "#faq"],
+  ["Sign In", "/sign-in"],
 ];
 
 export function Brand() {
   return (
-    <a className="brand" href="#home">
+    <Link className="brand" href="/#home">
       <svg
         viewBox="0 0 52 44"
         aria-hidden="true"
@@ -28,7 +30,7 @@ export function Brand() {
         <path fill="currentColor" stroke="none" d="m26 16 2.6 7-2.6 8-2.6-8Z" />
       </svg>
       Make My Marriage
-    </a>
+    </Link>
   );
 }
 
@@ -80,14 +82,14 @@ export function Header() {
           className={open ? "expanded" : ""}
         >
           {links.map(([label, href]) => (
-            <a key={href} href={href}>
+            <Link key={href} href={href}>
               {label}
-            </a>
+            </Link>
           ))}
         </nav>
-        <a className="nav-cta" href="#how-it-works">
+        <Link className="nav-cta" href="/register">
           Get Started <ArrowUpRight size={17} />
-        </a>
+        </Link>
       </div>
     </header>
   );

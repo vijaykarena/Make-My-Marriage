@@ -1,6 +1,6 @@
 # Make My Marriage
 
-A Next.js App Router scaffold for a collaborative wedding planner. The home page displays the project name. No credentials or external services are needed.
+A Next.js App Router wedding planner with a public homepage, a sample planner and account access. The homepage can run without credentials.
 
 ## Local development
 
@@ -13,6 +13,17 @@ npm run dev
 
 Open [localhost:3000](http://localhost:3000). See `.env.example` for optional placeholders. Keep secrets in `.env.local`.
 
+### Accounts with MongoDB Atlas and Brevo
+
+Set these server-only values in the ignored `.env.local` file. Start from [the template](.env.example) if needed. Restart Next.js after editing it.
+
+- Set `MONGODB_URI` to the Atlas driver connection string starting with `mongodb+srv://`. Set `MONGODB_DB_NAME` to the intended database. Use a database user with access to that database and allow the app's IP in Atlas.
+- Set `BREVO_API_KEY` and `BREVO_SENDER_EMAIL` using a verified Brevo sender. Set `EMAIL_ENABLED=true` when ready to send real mail.
+- Set `APP_BASE_URL` and `NEXTAUTH_URL` to the same origin. Use http://localhost:3000 in development and HTTPS in production. Development links must be opened on the same machine.
+- Generate separate random values for `AUTH_SECRET` and `RATE_LIMIT_HMAC_SECRET`. Keep credentials out of Git and chat.
+
+Registration, resend and password recovery require email configuration. The server stores a job in Atlas and attempts delivery through Brevo after returning an accepted response. The response does not guarantee delivery. Verification links expire after 24 hours and password reset links after 30 minutes. Production quota handling and recovery of interrupted jobs remain pending.
+
 ## Checks
 
 - `npm run lint` runs ESLint.
@@ -20,7 +31,7 @@ Open [localhost:3000](http://localhost:3000). See `.env.example` for optional pl
 - `npm run format:check` checks formatting. Use `npm run format` to apply Prettier. Both exclude `docs/`.
 - `npm run build` creates a production build. Use `npm start` to serve it.
 
-The test suites are empty. Once tests exist, run `npm test` for Vitest in `tests/unit` and `tests/integration`. Run `npm run test:e2e` for Playwright in `tests/e2e` after installing the browser binaries.
+Run `npm test` for Vitest and `npm run test:e2e` for Playwright navigation checks. Use Playwright Chromium or set `CHROME_CHANNEL=chrome`. Tests simulate the email API and do not send mail.
 
 ## Structure
 

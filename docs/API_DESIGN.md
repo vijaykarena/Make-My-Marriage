@@ -268,8 +268,8 @@ Each row specifies method/path, access, input, success and specific failure code
 
 | ID | Method / path | Access | Request | Success | Specific failure |
 |---|---|---|---|---|---|
-| AUTH-01 | POST V/auth/register | PUB | `{name,email,password}` | 202 `{state:"ACCEPTED"}` | 422 invalid fields; 503 email disabled |
-| AUTH-02 | POST V/auth/verify | PUB | `{token}` | 200 `{verified:true}` | 410 invalid/expired/used token |
+| AUTH-01 | POST V/auth/register | PUB | `{name,email}` | 202 `{state:"ACCEPTED"}` | 422 invalid fields; 503 email disabled |
+| AUTH-02 | POST V/auth/verify | PUB | `{token,password}` | 200 `{verified:true}` | 410 invalid/expired/used token |
 | AUTH-03 | POST V/auth/resend-verification | PUB | `{email}` | 202 generic accepted | 429 throttle; 503 email disabled |
 | AUTH-04 | POST V/auth/forgot-password | PUB | `{email}` | 202 generic accepted | 429 throttle; 503 email disabled |
 | AUTH-05 | POST V/auth/reset-password | PUB | `{token,newPassword}` | 200 `{reset:true}` | 410 invalid/used token; 422 password policy |

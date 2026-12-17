@@ -32,7 +32,12 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={inter.variable + " " + cormorant.variable}>
+    // Extensions can inject attributes on <html> before hydration.
+    <html
+      lang="en"
+      className={inter.variable + " " + cormorant.variable}
+      suppressHydrationWarning
+    >
       <body>{children}</body>
     </html>
   );
