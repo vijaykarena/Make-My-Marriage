@@ -156,7 +156,7 @@ type Quota = {usedBytes:number; reservedBytes:number; limitBytes:number; availab
 type Member = {id:Id; userId:Id; role:'ADMIN'|'MANAGER'; name:string; email:string; phone?:string;
   profileAssetId?:Id; joinedAt:Instant; taskCounts:{inProgress:number; completed:number}};
 type EmailState = 'NOT_SENT'|'QUEUED'|'SENDING'|'ACCEPTED'|'DELIVERED'|'FAILED'|'SUPPRESSED'|'UNKNOWN';
-type WorkspaceInvite = Row<{purpose:'PARTNER'|'MANAGER'; targetEmail?:string; expiresAt:Instant;
+type WorkspaceInvite = Row<{purpose:'PARTNER'|'MANAGER'; targetEmail?:string; expiresAt:Instant; linkVersion?:number;
   state:'PENDING'|'ACCEPTED'|'REVOKED'|'EXPIRED'; emailState:EmailState}>;
 type EventInput = {type:'ENGAGEMENT'|'MEHENDI'|'HALDI'|'SANGEET'|'GARBA'|'WEDDING'|'RECEPTION'|'RITUAL'|'CUSTOM';
   name:string; localDate:DateOnly; timezone?:string; startAt:Instant; endAt?:Instant;
@@ -302,10 +302,18 @@ Milestone 3.1 implements WED-01 and WED-02. WED-01 requires the form’s server-
 | WED-06 | POST W/partner-invitations | A, I | `{targetEmail,sendEmail?:boolean}` | 201 `{invitation:WorkspaceInvite,link?:string}` | 409 ADMIN_SLOTS_FULL / pending partner invite |
 | WED-07 | GET W/partner-invitations | A | page, `state?` | 200 Page<WorkspaceInvite> | — |
 | WED-08 | POST W/partner-invitations/{id}/resend | A, I | `{sendEmail?:boolean}` | 200/202 `{invitation:WorkspaceInvite,link?:string}` | 409 INVITE_NOT_PENDING |
-| WED-09 | POST W/partner-invitations/{id}/copy-link | A, I | `{confirmRotation:true}` | 200 `{link,expiresAt}` | 409 INVITE_NOT_PENDING |
+| WED-09 | POST W/partner-invitations/{id}/copy-link | A, I | `{confirmRotation:true}` | 200 `{link,expiresAt,linkVersion}` | 409 INVITE_NOT_PENDING |
 | WED-10 | DELETE W/partner-invitations/{id} | A | `{confirm:true}` | 204 | 409 INVITE_NOT_PENDING |
 | WED-11 | POST V/workspace-invitations/preview | INV | `{token}` | 200 `{purpose,weddingTitle,expiresAt,requiresMatchingEmail:boolean}` | 404 invalid; 410 expired |
-| WED-12 | POST V/workspace-invitations/accept | INV + A0, I | `{token}` | 200 Wedding | 409 active membership/slots; 403 EMAIL_MISMATCH |
+| WED-12 | POST V/workspace-invitations/accept | INV + A0, I | `{reference}` plus continuation cookie | 200 Wedding | 409 membership, slots or changed account/link; 403 EMAIL_MISMATCH |
+
+Phase 3.2.3 implements WED-05 through WED-10. Mutations require the same-origin JSON request and `X-Expected-Account-Id` matching the session. Use an `Idempotency-Key` for create, resend and copy. Receipts expire after 24 hours. Email is enabled by default on create and resend when Brevo is configured. Use `sendEmail: false` for a manual link. The first response contains the link only for manual sharing. Replaying a manual key returns 409 `LINK_ALREADY_ISSUED` without another rotation. A new copy request requires confirmation.
+
+The service limits link requests to 30 per actor and queued emails to five per recipient per 15-minute window. WED-07 returns the latest email state. The worker claims the send after the response and stores the replacement token hash and version before calling Brevo. The replacement can be used while delivery is unconfirmed. Each send resolves independently. Provider acceptance retires older links without discarding newer in-flight replacements. A definitive rejection discards only its own replacement. An uncertain outcome leaves the replacement and the previous link usable. Any successful redemption consumes the invitation for all links. There is no automatic recovery of interrupted sends yet. Member task counts are zero until the task module is implemented.
+
+Phase 3.2.5 implements WED-11. The invitation page exchanges the URL fragment via same-origin POST and clears it from the address bar. Each link receives its own signed, HttpOnly continuation cookie valid for up to 24 hours, capped at invitation expiry. The page uses a reference to preserve the selected invitation through registration, verification and sign-in. That reference still requires the matching cookie. Ordinary sign-in checks current cookies for a valid invitation addressed to the signed-in account. When a user explicitly follows an invitation with the wrong account, the preview returns a mismatch state and the signed-in account’s address.
+
+Phase 3.2.6 implements WED-12. For the matching account, the preview also returns a reference bound to the current link version and the signed-in account ID. Acceptance requires that reference, the continuation cookie, `X-Expected-Account-Id` and `Idempotency-Key`. The transaction consumes the link and creates the second administrator membership. An in-flight retry by the same recipient can return the original wedding while their membership and wedding are active. A successful response clears the continuation cookie and the page goes to the dashboard.
 
 Preview uses read-only POST rather than token-bearing query in the preliminary HLD; no mutation. Create root + slot 1 atomically. Accept role determined by invite purpose only, consumes invite and inserts membership transactionally. Partner email bound to verified account; open manager links single-use. One pending partner invite at a time proposed; revoke before issuing replacement. Workspace link creation/copy/resend rotates token and invalidates previous link (warn user; queued stale sends suppressed); return new link only to authorized admin, no-store. If a replay would require returning a token no longer recoverable or valid, return 409 and instruct explicit rotation, not stale link. Idempotency may reference encrypted short-lived dispatch material; never persist plaintext URL in generic result. Expired/deleting workspace does not allow rescheduling to restore access. Onboarding flags not authorization prerequisites.
 

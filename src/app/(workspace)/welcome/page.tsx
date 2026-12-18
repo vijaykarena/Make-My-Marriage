@@ -43,11 +43,11 @@ export default async function Welcome() {
               <span className="ws-symbol">
                 <MailOpen />
               </span>
-              <p className="ws-kicker">For partners &amp; family</p>
+              <p className="ws-kicker">For invited partners</p>
               <h2>I’ve been invited.</h2>
               <p>
-                Joining a wedding by invitation is coming soon. You’ll use the
-                secure link sent by the couple.
+                Open the invitation link you received and sign in with the email
+                address it was sent to.
               </p>
             </section>
           </div>

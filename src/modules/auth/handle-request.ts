@@ -1,8 +1,11 @@
 import { after } from "next/server";
-import { clientAddress, connect, limited } from "@/modules/auth/db";
+import { connect, limited } from "@/modules/auth/db";
+import { clientAddress } from "@/modules/auth/client-address";
 import { requests, type Action } from "@/modules/auth/schema";
 import { mailEnabled } from "@/integrations/brevo";
 import { consume, dispatch, enqueue } from "@/modules/auth/links";
+import { resolveInvitationContinuation } from "@/modules/wedding/partner-invitations/continuation";
+import { parseInvitationReference } from "@/modules/wedding/partner-invitations/navigation";
 
 export async function handleAuthRequest(req: Request, key: Action) {
   const requestId = crypto.randomUUID();
@@ -29,6 +32,8 @@ export async function handleAuthRequest(req: Request, key: Action) {
   if (req.headers.get("content-type")?.split(";")[0] !== "application/json")
     return reply(415, "UNSUPPORTED_MEDIA_TYPE");
   if (new URL(req.url).search) return reply(422, "INVALID_INPUT");
+  const address = clientAddress(req.headers);
+  if (!address) return reply(503, "UNAVAILABLE");
   const reader = req.body?.getReader();
   if (!reader) return reply(400, "INVALID_JSON");
   let raw = "";
@@ -58,13 +63,27 @@ export async function handleAuthRequest(req: Request, key: Action) {
     if ("email" in input && !mailEnabled()) return reply(503, "EMAIL_DISABLED");
     await connect();
     stage = "rate limiting";
-    if (await limited("auth-ip", clientAddress(req.headers), 80))
+    if (await limited("auth-ip", address, 80))
       return reply(429, "RATE_LIMITED");
     if ("email" in input) {
       if (await limited(key, input.email.toLowerCase(), 5))
         return reply(429, "RATE_LIMITED");
       stage = "email queue";
-      const id = await enqueue(key, input);
+      const reference =
+        key === "register" || key === "resend-verification"
+          ? parseInvitationReference(req.headers.get("X-Invitation-Reference"))
+          : undefined;
+      const email = input.email.toLowerCase();
+      const continuation = reference
+        ? await resolveInvitationContinuation(email, reference).catch(
+            () => null,
+          )
+        : null;
+      const id = await enqueue(
+        key,
+        input,
+        continuation?.targetEmail === email ? reference : undefined,
+      );
       if (id)
         after(async () => {
           try {

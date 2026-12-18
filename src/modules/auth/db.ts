@@ -67,6 +67,7 @@ export const Mail = model(
       userId,
       purpose,
       version: { type: Number, required: true },
+      invitationReference: String,
       expiresAt: expiry,
       state: {
         type: String,
@@ -88,7 +89,12 @@ export async function connect() {
   await connectDatabase();
   await Promise.all([User.init(), Token.init(), Mail.init(), Counter.init()]);
 }
-export async function limited(scope: string, key: string, max: number) {
+export async function limited(
+  scope: string,
+  key: string,
+  max: number,
+  session?: mongoose.ClientSession,
+) {
   const window = 900000;
   const bucket = Math.floor(Date.now() / window);
   const _id = createHmac("sha256", process.env.RATE_LIMIT_HMAC_SECRET!)
@@ -100,12 +106,7 @@ export async function limited(scope: string, key: string, max: number) {
       $inc: { count: 1 },
       $setOnInsert: { expiresAt: new Date((bucket + 1) * window) },
     },
-    { upsert: true, returnDocument: "after" },
+    { upsert: true, returnDocument: "after", session },
   );
   return (result?.count ?? Infinity) > max;
-}
-export function clientAddress(headers: Headers) {
-  return process.env.VERCEL
-    ? headers.get("x-vercel-forwarded-for")?.split(",")[0] || "unknown"
-    : "local";
 }

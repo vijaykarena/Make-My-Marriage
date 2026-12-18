@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 import { Mail, Token, User } from "./db";
 import { hash } from "./session";
 import type { Action, Input } from "./schema";
+import { invitationHref } from "@/modules/wedding/partner-invitations/navigation";
 
 function digest(value: string) {
   return createHash("sha256").update(value).digest("hex");
@@ -11,13 +12,14 @@ function digest(value: string) {
 export async function enqueue(
   action: Action,
   input: Extract<Input, { email: string }>,
+  invitationReference?: string,
 ) {
   const emailNormalized = input.email.toLowerCase();
   const reset = action === "forgot-password";
   try {
     return await mongoose.connection.transaction(async (session) => {
       let user = await User.findOne({ emailNormalized }).session(session);
-      if (user && "name" in input) return;
+      // A repeat registration can request verification, but never edit the profile.
       if (!user && "name" in input) {
         user = await new User({
           emailNormalized,
@@ -43,6 +45,7 @@ export async function enqueue(
         userId: user._id,
         purpose,
         version: user.sessionVersion,
+        invitationReference,
         expiresAt: new Date(Date.now() + 10 * 60000),
       }).save({ session });
       return job.id as string;
@@ -88,7 +91,9 @@ export async function dispatch(id: string) {
       expiresAt: new Date(Date.now() + (reset ? 30 : 1440) * 60000),
     }).save({ session });
     const url = new URL(
-      reset ? "/reset-password" : "/verify-email",
+      reset
+        ? "/reset-password"
+        : invitationHref("/verify-email", job.invitationReference),
       process.env.APP_BASE_URL,
     );
     url.hash = "token=" + secret;

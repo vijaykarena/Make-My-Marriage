@@ -5,7 +5,14 @@ export default defineConfig({
   testDir: "./tests/e2e",
   timeout: 90000,
   expect: { timeout: 25000 },
-  use: { baseURL, trace: "off", channel: process.env.CHROME_CHANNEL },
+  use: {
+    baseURL,
+    trace: "off",
+    channel: process.env.CHROME_CHANNEL,
+    extraHTTPHeaders: isolated
+      ? { "x-test-client-ip": "192.0.2.1" }
+      : undefined,
+  },
   webServer: isolated
     ? undefined
     : {

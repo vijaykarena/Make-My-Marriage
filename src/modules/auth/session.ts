@@ -6,7 +6,8 @@ import {
 import Credentials from "next-auth/providers/credentials";
 import argon2 from "argon2";
 import { randomBytes } from "node:crypto";
-import { connect, User, limited, clientAddress } from "./db";
+import { connect, User, limited } from "./db";
+import { clientAddress } from "./client-address";
 import { login } from "./schema";
 
 declare module "next-auth" {
@@ -35,14 +36,12 @@ export const options: NextAuthOptions = {
       async authorize(values, req) {
         const parsed = login.safeParse(values);
         if (!parsed.success) return null;
+        const address = clientAddress(new Headers(req.headers));
+        if (!address) return null;
         await connect();
         const emailNormalized = parsed.data.email.toLowerCase();
         if (
-          (await limited(
-            "signin-ip",
-            clientAddress(new Headers(req.headers)),
-            60,
-          )) ||
+          (await limited("signin-ip", address, 60)) ||
           (await limited("signin", emailNormalized, 10))
         )
           return null;

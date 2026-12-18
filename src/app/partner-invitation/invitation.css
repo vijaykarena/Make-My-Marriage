@@ -1,0 +1,87 @@
+.partner-landing {
+  min-height: 100svh;
+  padding: 24px 20px 72px;
+  color: #302327;
+  background:
+    linear-gradient(#fff9f6e8, #fff9f6),
+    url(/home/floral.webp) center top / cover;
+  font-family: var(--inter), sans-serif;
+}
+.partner-landing header {
+  display: flex;
+  justify-content: center;
+  margin-bottom: clamp(32px, 9vh, 96px);
+}
+.partner-landing .brand {
+  color: #68283c;
+}
+.partner-letter {
+  max-width: 590px;
+  margin: 0 auto;
+  padding: clamp(26px, 7vw, 64px);
+  text-align: center;
+  background: #fffdfb;
+  border: 1px solid #e9d7d2;
+  border-radius: 20px;
+  box-shadow: 0 16px 48px #53233912;
+  overflow-wrap: anywhere;
+}
+.partner-letter h1 {
+  margin: 8px 0 16px;
+  font:
+    600 clamp(35px, 5vw, 58px)/1.04 var(--cormorant),
+    serif;
+}
+.partner-letter p {
+  margin: 10px 0;
+  line-height: 1.6;
+}
+.partner-letter-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8c354e;
+}
+.partner-letter-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+.partner-letter a,
+.partner-letter button {
+  font-weight: 600;
+  color: #8c354e;
+}
+.partner-letter .partner-primary {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 46px;
+  padding: 10px 22px;
+  border-radius: 8px;
+  color: white;
+  background: #8c354e;
+}
+.partner-letter button.partner-primary {
+  margin-top: 12px;
+}
+.partner-letter a:not(.partner-primary) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.partner-letter :focus-visible {
+  outline: 3px solid #8c354e;
+  outline-offset: 4px;
+}
+.partner-back {
+  display: inline-block;
+  margin-top: 25px;
+}
+@media (max-width: 480px) {
+  .partner-letter .partner-primary {
+    width: 100%;
+  }
+}

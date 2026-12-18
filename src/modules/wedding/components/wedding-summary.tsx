@@ -2,6 +2,7 @@ import { LockKeyhole, MapPin, CalendarDays, UserRound } from "lucide-react";
 import type { Workspace } from "../service";
 import { displayDate, daysUntil } from "../utils";
 import { Countdown } from "./countdown";
+import type { ReactNode } from "react";
 
 export function Expired() {
   return (
@@ -14,9 +15,11 @@ export function Expired() {
 export function WeddingSummary({
   name,
   workspace,
+  children,
 }: {
   name: string;
   workspace: Workspace;
+  children?: ReactNode;
 }) {
   const { wedding, role } = workspace;
   return (
@@ -52,6 +55,7 @@ export function WeddingSummary({
           </div>
         ))}
       </dl>
+      {children}
     </main>
   );
 }

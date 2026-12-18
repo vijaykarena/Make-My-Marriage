@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Cookie, type Page } from "@playwright/test";
 test.skip(
   !process.env.WEDDING_TEST_URL || !process.env.WEDDING_TEST_PASSWORD,
   "Run via npm run test:wedding",
@@ -15,7 +15,24 @@ async function submitLogin(page: Page, person: string) {
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL(/\/(welcome|dashboard)$/);
 }
+test("focus clears a private draft when the session is gone", async ({
+  page,
+  context,
+}) => {
+  await login(page, "maya");
+  await page.goto("/onboarding/wedding-details");
+  const city = page.locator('[name="city"]');
+  await city.fill("Private draft");
+  // Lose the session without a logout broadcast or visibility change.
+  await context.clearCookies();
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(city).toHaveCount(0);
+  await expect(page).toHaveURL(/\/sign-in$/);
+});
+
 test("create once, reopen privately and enforce membership", async ({
+  browser,
+  extraHTTPHeaders,
   page,
   context,
   request,
@@ -129,6 +146,196 @@ test("create once, reopen privately and enforce membership", async ({
   const me = await (await context.request.get("/api/v1/users/me")).json();
   expect(me.data.membership.weddingId).toBe(data.id);
   expect(me.data).not.toHaveProperty("version");
+  const weddingUrl = endpoint + "/" + data.id;
+  const invites = weddingUrl + "/partner-invitations";
+  expect((await request.get(invites)).status()).toBe(401);
+  const members = await context.request.get(weddingUrl + "/members?role=ADMIN");
+  expect((await members.json()).data[0].userId).toBe(me.data.id);
+  const card = page.getByRole("region", { name: "Plan together" });
+  await card
+    .getByLabel("Partner’s email (required)")
+    .fill("aarav@example.test");
+  await card.getByRole("button", { name: "Create invitation link" }).click();
+  const pendingCard = page.getByRole("region", { name: "Partner invitation" });
+  await expect(pendingCard.getByText("aarav@example.test")).toBeVisible();
+  const linkInput = pendingCard.getByLabel("Invitation link");
+  await expect(linkInput).toHaveValue(/#token=/);
+  const initialLink = await linkInput.inputValue();
+  const guest = await browser.newContext({ baseURL: origin, extraHTTPHeaders });
+  let continuation: Cookie | undefined;
+  try {
+    const invited = await guest.newPage();
+    await invited.goto(initialLink);
+    await expect(
+      invited.getByRole("heading", { name: /wedding/i }),
+    ).toBeVisible();
+    await expect(invited).toHaveURL(
+      /\/partner-invitation\?invite=[a-f0-9]{64}$/,
+    );
+    await expect(invited.getByText("aarav@example.test")).toHaveCount(0);
+    await expect(invited.getByText("Ahmedabad, Gujarat")).toHaveCount(0);
+    continuation = (await guest.cookies()).find((cookie) =>
+      cookie.name.startsWith("mmm-partner-invitation-"),
+    );
+    expect(continuation).toMatchObject({ httpOnly: true });
+    await invited.getByRole("link", { name: "Create account" }).click();
+    await expect(invited).toHaveURL(/\/register\?invite=[a-f0-9]{64}$/);
+    await invited.getByRole("link", { name: "Sign in", exact: true }).click();
+    await invited.getByLabel("Email address").fill("maya@example.test");
+    await invited
+      .getByLabel("Password", { exact: true })
+      .fill(process.env.WEDDING_TEST_PASSWORD!);
+    await invited.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(
+      invited.getByRole("heading", { name: "Use your invited account" }),
+    ).toBeVisible();
+    await expect(invited.getByText("aarav@example.test")).toHaveCount(0);
+    await invited.getByRole("button", { name: "Switch account" }).click();
+    await expect(invited).toHaveURL(/\/sign-in\?invite=[a-f0-9]{64}$/);
+    await invited.getByLabel("Email address").fill("aarav@example.test");
+    await invited
+      .getByLabel("Password", { exact: true })
+      .fill(process.env.WEDDING_TEST_PASSWORD!);
+    await invited.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(
+      invited.getByRole("button", { name: "Accept invitation" }),
+    ).toBeVisible();
+    const account = await (await guest.request.get("/api/v1/users/me")).json();
+    expect(account.data.membership).toBeNull();
+  } finally {
+    await guest.close();
+  }
+  if (!continuation) throw Error("Missing invitation continuation");
+  const ordinary = await browser.newContext({
+    baseURL: origin,
+    extraHTTPHeaders,
+  });
+  try {
+    await ordinary.addCookies([continuation]);
+    const signIn = await ordinary.newPage();
+    await login(signIn, "maya");
+    await expect(signIn).toHaveURL(/\/welcome$/);
+  } finally {
+    await ordinary.close();
+  }
+  await pendingCard.getByRole("button", { name: "Copy new link" }).click();
+  await expect(
+    pendingCard.getByText(
+      "Creating a new link will immediately disable the previous link.",
+    ),
+  ).toBeVisible();
+  await pendingCard.getByRole("button", { name: "Cancel" }).click();
+  await expect(linkInput).toHaveValue(initialLink);
+  await pendingCard.getByRole("button", { name: "Copy new link" }).click();
+  await pendingCard.getByRole("button", { name: "Create and copy" }).click();
+  await expect(linkInput).not.toHaveValue(initialLink);
+  const stale = await browser.newContext({ baseURL: origin, extraHTTPHeaders });
+  try {
+    await stale.addCookies([continuation]);
+    const signIn = await stale.newPage();
+    await login(signIn, "maya");
+    await expect(signIn).toHaveURL(/\/welcome$/);
+    await expect(
+      signIn.getByText("Open the invitation link you received", {
+        exact: false,
+      }),
+    ).toBeVisible();
+    const preview = await stale.request.get(
+      "/api/v1/workspace-invitations/preview",
+    );
+    expect(preview.status()).toBe(404);
+    // A failed preview cannot safely clear a cookie shared across tabs.
+    expect(preview.headers()["set-cookie"]).toBeUndefined();
+  } finally {
+    await stale.close();
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(
+    pendingCard.getByRole("button", { name: "Revoke invitation" }),
+  ).toBeVisible();
+  await capture("partner-invitation-mobile");
+  const pendingList = await (
+    await context.request.get(invites + "?state=PENDING")
+  ).json();
+  const activeInviteId = pendingList.data[0].id;
+  const rotatedElsewhere = await context.request.post(
+    invites + "/" + activeInviteId + "/copy-link",
+    {
+      headers: {
+        Origin: origin,
+        "X-Expected-Account-Id": me.data.id,
+        "Idempotency-Key": crypto.randomUUID(),
+      },
+      data: { confirmRotation: true },
+    },
+  );
+  expect(rotatedElsewhere.status()).toBe(200);
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(linkInput).toHaveCount(0);
+  await pendingCard.getByRole("button", { name: "Revoke invitation" }).click();
+  await pendingCard.getByRole("button", { name: "Confirm revocation" }).click();
+  await expect(card).toBeVisible();
+  const revokedPreview = await context.newPage();
+  await revokedPreview.goto(initialLink);
+  await expect(
+    revokedPreview.getByRole("heading", {
+      name: "This invitation is unavailable",
+    }),
+  ).toBeVisible();
+  await revokedPreview.close();
+  await card
+    .getByLabel("Partner’s email (required)")
+    .fill("partner@example.test");
+  await card.getByRole("button", { name: "Create invitation link" }).click();
+  await expect(linkInput).toHaveValue(/#token=/);
+  const recipient = await browser.newContext({
+    baseURL: origin,
+    extraHTTPHeaders,
+  });
+  try {
+    const partner = await recipient.newPage();
+    await partner.goto("/sign-in");
+    await expect(
+      partner.getByText(
+        "Use the email address that received your partner invitation.",
+      ),
+    ).toHaveCount(0);
+    const preview = await recipient.newPage();
+    await preview.goto(await linkInput.inputValue());
+    await expect(
+      preview.getByRole("link", { name: "Sign in to continue" }),
+    ).toBeVisible();
+    // Apply the earlier exchange cookie after the newer one, as an out-of-order response would.
+    await recipient.addCookies([continuation]);
+    await preview.close();
+    await partner.getByLabel("Email address").fill("partner@example.test");
+    await partner
+      .getByLabel("Password", { exact: true })
+      .fill(process.env.WEDDING_TEST_PASSWORD!);
+    await partner.getByRole("button", { name: "Sign in", exact: true }).click();
+    await partner.getByRole("button", { name: "Accept invitation" }).click();
+    await expect(partner).toHaveURL(/\/dashboard$/);
+    const summary = await (
+      await recipient.request.get("/api/v1/users/me")
+    ).json();
+    expect(summary.data.membership).toEqual({
+      weddingId: data.id,
+      role: "ADMIN",
+    });
+    await expect(
+      partner
+        .getByRole("region", { name: "Wedding administrators" })
+        .getByText("Administrator", { exact: true }),
+    ).toHaveCount(2);
+    await page.reload();
+    await expect(
+      page
+        .getByRole("region", { name: "Wedding administrators" })
+        .getByText("Administrator", { exact: true }),
+    ).toHaveCount(2);
+  } finally {
+    await recipient.close();
+  }
   await page.goto("/onboarding/wedding-details");
   await expect(page).toHaveURL(/dashboard$/);
   const other = await context.newPage();
@@ -216,6 +423,14 @@ test("switching accounts clears an open draft and rejects a delayed submission",
   const current = await (await context.request.get("/api/v1/users/me")).json();
   expect(current.data.id).not.toBe(oldAccount.data.id);
   expect(current.data.membership).toBeNull();
+});
+
+test("both partners see equal administrator roles", async ({ page }) => {
+  await login(page, "priya");
+  const card = page.getByRole("region", { name: "Wedding administrators" });
+  await expect(card.getByText("Priya Shah (you)")).toBeVisible();
+  await expect(card.getByText("Dev Mehta")).toBeVisible();
+  await expect(card.getByText("Administrator", { exact: true })).toHaveCount(2);
 });
 
 for (const person of ["expired", "deleting"]) {

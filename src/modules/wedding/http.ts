@@ -2,6 +2,16 @@ import { currentUser } from "@/modules/auth/session";
 import { WeddingError } from "./service";
 
 type Actor = NonNullable<Awaited<ReturnType<typeof currentUser>>>;
+export class WeddingPage {
+  constructor(
+    readonly data: unknown[],
+    readonly page: {
+      limit: number;
+      nextCursor: string | null;
+      hasMore: boolean;
+    },
+  ) {}
+}
 export async function weddingRequest(
   run: (actor: Actor) => Promise<unknown>,
   status = 200,
@@ -15,6 +25,12 @@ export async function weddingRequest(
     const user = await currentUser();
     if (!user) throw new WeddingError(401, "UNAUTHENTICATED");
     const data = await run(user);
+    if (status === 204) return new Response(null, { status, headers });
+    if (data instanceof WeddingPage)
+      return Response.json(
+        { data: data.data, meta: { requestId, page: data.page } },
+        { headers },
+      );
     return Response.json({ data, meta: { requestId } }, { status, headers });
   } catch (error) {
     const failure =
@@ -34,7 +50,7 @@ export async function weddingRequest(
   }
 }
 
-export async function readInput(req: Request) {
+export async function readInput(req: Request, requireKey = true) {
   if (
     !process.env.APP_BASE_URL ||
     req.headers.get("origin") !== new URL(process.env.APP_BASE_URL).origin
@@ -43,8 +59,8 @@ export async function readInput(req: Request) {
   if (req.headers.get("content-type")?.split(";")[0] !== "application/json")
     throw new WeddingError(415, "UNSUPPORTED_MEDIA_TYPE");
   if (new URL(req.url).search) throw new WeddingError(422, "INVALID_INPUT");
-  const key = req.headers.get("idempotency-key");
-  if (!key || !/^\S{16,128}$/.test(key))
+  const key = req.headers.get("idempotency-key") ?? "";
+  if (requireKey && !/^\S{16,128}$/.test(key))
     throw new WeddingError(422, "INVALID_KEY");
   const reader = req.body?.getReader();
   if (!reader) throw new WeddingError(400, "INVALID_JSON");

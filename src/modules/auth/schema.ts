@@ -1,5 +1,5 @@
 import { z } from "zod";
-const email = z.string().trim().max(254).pipe(z.email());
+export const email = z.string().trim().max(254).pipe(z.email());
 const credential = z.string().max(128).regex(/\S/);
 export const password = credential.min(6);
 const token = z.string().regex(/^[\w-]{43}$/);

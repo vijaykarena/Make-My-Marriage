@@ -1,7 +1,7 @@
 // Isolated test server for the production build. No credentials from .env.local are needed.
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { once } from "node:events";
@@ -70,10 +70,22 @@ try {
   const password = randomUUID();
   const db = client.db(name);
   const passwordHash = await argon2.hash(password);
-  const people = ["riya", "aarav", "maya", "anil", "expired", "deleting"];
+  const people = [
+    "riya",
+    "aarav",
+    "maya",
+    "anil",
+    "expired",
+    "deleting",
+    "dev",
+    "priya",
+    "partner",
+  ];
   const users = await db.collection("users").insertMany(
     people.map((person) => ({
-      name: person === "riya" ? "Riya Patel" : "Aarav Shah",
+      name:
+        { riya: "Riya Patel", dev: "Dev Mehta", priya: "Priya Shah" }[person] ??
+        "Aarav Shah",
       email: person + "@example.test",
       emailNormalized: person + "@example.test",
       passwordHash,
@@ -113,49 +125,113 @@ try {
     BREVO_API_KEY: "",
     BREVO_SENDER_EMAIL: "",
     NEXT_TELEMETRY_DISABLED: "1",
+    VERCEL: "",
+    TRUSTED_CLIENT_IP_HEADER: "x-test-client-ip",
   };
-  server = spawn(
-    process.execPath,
-    [
-      "node_modules/next/dist/bin/next",
-      "start",
-      "--hostname",
-      "127.0.0.1",
-      "--port",
-      String(port),
-    ],
-    { env, stdio: "inherit" },
-  );
-  for (let i = 0; i < 60; i++) {
-    if (server.exitCode !== null) throw Error("Test server unavailable");
-    if (
-      await fetch(origin)
-        .then((r) => r.ok)
-        .catch(() => false)
-    )
-      break;
-    await delay(300);
-  }
-  const test = spawn(
-    process.execPath,
-    [
-      "node_modules/@playwright/test/cli.js",
-      "test",
-      "--reporter=line",
-      "--workers=1",
-    ],
-    {
-      env: {
-        ...env,
-        ...fixtureIds,
-        WEDDING_TEST_URL: origin,
-        WEDDING_TEST_PASSWORD: password,
+  if (process.argv.includes("--invitations")) {
+    const tests = spawn(
+      process.execPath,
+      [
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "tests/integration/partner-invitations.test.ts",
+        "tests/integration/partner-api.test.ts",
+        "tests/integration/registration.test.ts",
+      ],
+      {
+        env: { ...env, TRUSTED_CLIENT_IP_HEADER: "", INVITATION_TEST_DB: name },
+        stdio: "inherit",
       },
-      stdio: "inherit",
-    },
-  );
-  const [code] = await once(test, "exit");
-  if (code !== 0) process.exitCode = 1;
+    );
+    const [code] = await once(tests, "exit");
+    if (code !== 0) process.exitCode = 1;
+  } else {
+    const emailTest = process.argv.includes("--mail");
+    const { insertedId: sharedWeddingId } = await db
+      .collection("weddings")
+      .insertOne({
+        title: "Dev and Priya’s wedding",
+        bride: { name: "Priya" },
+        groom: { name: "Dev" },
+        city: "Surat",
+        primaryDate: "2099-02-12",
+        status: "ACTIVE",
+        expiresAt: new Date("2099-02-20"),
+      });
+    await db.collection("memberships").insertMany(
+      ["dev", "priya"].map((person, index) => ({
+        userId: users.insertedIds[people.indexOf(person)],
+        weddingId: sharedWeddingId,
+        role: "ADMIN",
+        adminSlot: index + 1,
+      })),
+    );
+    env.MAX_ACTIVE_WEDDINGS = "3";
+    if (emailTest) {
+      env.EMAIL_ENABLED = "true";
+      env.BREVO_API_KEY = "isolated-test";
+      env.BREVO_SENDER_EMAIL = "sender@example.test";
+      env.WEDDING_TEST_MAILBOX = join(folder, "mail.jsonl");
+      await mkdir(".next", { recursive: true });
+      env.WEDDING_TEST_BUILD_DIR = await mkdtemp(".next/invitation-mail-");
+      const testConfig = join(env.WEDDING_TEST_BUILD_DIR, "tsconfig.json");
+      await writeFile(
+        testConfig,
+        JSON.stringify({ extends: "../../tsconfig.json" }),
+      );
+      env.WEDDING_TEST_TSCONFIG = testConfig;
+    }
+    server = spawn(
+      process.execPath,
+      [
+        ...(emailTest
+          ? ["--require=" + join(import.meta.dirname, "mock-brevo.cjs")]
+          : []),
+        "node_modules/next/dist/bin/next",
+        emailTest ? "dev" : "start",
+        ...(emailTest ? ["--webpack"] : []),
+        "--hostname",
+        "127.0.0.1",
+        "--port",
+        String(port),
+      ],
+      { env, stdio: "inherit" },
+    );
+    let ready = false;
+    for (let i = 0; i < 120; i++) {
+      if (server.exitCode !== null) throw Error("Test server unavailable");
+      const health = await fetch(origin).catch(() => null);
+      if (health?.ok) {
+        ready = true;
+        break;
+      }
+      if (health && health.status >= 500)
+        throw Error("Test server failed its readiness check");
+      await delay(300);
+    }
+    if (!ready) throw Error("Test server never became ready");
+    const test = spawn(
+      process.execPath,
+      [
+        "node_modules/@playwright/test/cli.js",
+        "test",
+        ...(emailTest ? ["tests/e2e/partner-email.spec.ts"] : []),
+        "--reporter=line",
+        "--workers=1",
+      ],
+      {
+        env: {
+          ...env,
+          ...fixtureIds,
+          WEDDING_TEST_URL: origin,
+          WEDDING_TEST_PASSWORD: password,
+        },
+        stdio: "inherit",
+      },
+    );
+    const [code] = await once(test, "exit");
+    if (code !== 0) process.exitCode = 1;
+  }
 } finally {
   await stop(server);
   await client.close();

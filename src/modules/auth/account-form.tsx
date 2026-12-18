@@ -5,6 +5,10 @@ import { getSession, signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { Check, Mail, Eye, EyeOff } from "lucide-react";
 import { login as loginSchema, requests } from "./schema";
+import {
+  invitationHref,
+  parseInvitationReference,
+} from "@/modules/wedding/partner-invitations/navigation";
 
 const screens = {
   register: [
@@ -109,8 +113,15 @@ function formInput(
       return { email };
   }
 }
-export function AccountForm({ mode: step }: { mode: Mode }) {
+export function AccountForm({
+  mode: step,
+  invitationReference,
+}: {
+  mode: Mode;
+  invitationReference?: string;
+}) {
   const router = useRouter();
+  const signInHref = invitationHref("/sign-in", invitationReference);
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -150,9 +161,37 @@ export function AccountForm({ mode: step }: { mode: Mode }) {
           callbackUrl: "/welcome",
         });
         if (result?.ok && !result.error) {
-          // Notify other tabs even when the sign-in form has no SessionProvider.
-          await getSession();
-          window.location.replace("/welcome");
+          // NextAuth's storage events can coalesce when two logins happen
+          // in the same second. Notify open workspaces on every sign-in.
+          const session = await getSession();
+          if (session?.user && typeof BroadcastChannel !== "undefined") {
+            const channel = new BroadcastChannel("mmm-sign-in");
+            channel.postMessage(session.user.id);
+            channel.close();
+          }
+          // The link may have changed while this sign-in form was open.
+          const preview = await fetch("/api/v1/workspace-invitations/preview", {
+            cache: "no-store",
+            headers: invitationReference
+              ? { "X-Invitation-Reference": invitationReference }
+              : undefined,
+          })
+            .then(async (response) =>
+              response.ok ? (await response.json()).data : null,
+            )
+            .catch(() => null);
+          const reference = parseInvitationReference(preview?.reference);
+          const canContinue =
+            reference &&
+            (invitationReference
+              ? reference === invitationReference &&
+                (preview.state === "ready" || preview.state === "mismatch")
+              : preview.state === "ready");
+          window.location.replace(
+            canContinue
+              ? invitationHref("/partner-invitation", reference)
+              : "/welcome",
+          );
           return;
         }
         setError(credentialsError);
@@ -173,7 +212,13 @@ export function AccountForm({ mode: step }: { mode: Mode }) {
       }
       const result = await fetch("/api/v1/auth/" + action, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(invitationReference &&
+            (signup || step === "resend-verification") && {
+              "X-Invitation-Reference": invitationReference,
+            }),
+        },
         body: JSON.stringify(parsed.data),
       });
       if (!result.ok) {
@@ -184,9 +229,14 @@ export function AccountForm({ mode: step }: { mode: Mode }) {
         return;
       }
       if (verify || reset)
-        router.replace(verify ? "/verify-email" : "/reset-password", {
-          scroll: false,
-        });
+        router.replace(
+          verify
+            ? invitationHref("/verify-email", invitationReference)
+            : "/reset-password",
+          {
+            scroll: false,
+          },
+        );
       setDone(true);
     } catch {
       setError("Couldn’t connect. Check your connection and try again.");
@@ -223,18 +273,30 @@ export function AccountForm({ mode: step }: { mode: Mode }) {
                   email +
                   ". Open it within 24 hours."}
         </p>
+        {signup && invitationReference && (
+          <p>
+            After verifying your email, sign in to return to your invitation. If
+            you switch devices, reopen the original invitation link.
+          </p>
+        )}
         {complete ? (
-          <Link className="primary" href="/sign-in">
+          <Link className="primary" href={signInHref}>
             Continue to sign in
           </Link>
         ) : (
           <>
             {step !== "forgot-password" && (
-              <Link className="primary" href="/resend-verification">
+              <Link
+                className="primary"
+                href={invitationHref(
+                  "/resend-verification",
+                  invitationReference,
+                )}
+              >
                 Resend verification email
               </Link>
             )}
-            <Link href="/sign-in">Back to sign in</Link>
+            <Link href={signInHref}>Back to sign in</Link>
           </>
         )}
       </div>
@@ -246,6 +308,9 @@ export function AccountForm({ mode: step }: { mode: Mode }) {
         {head} <em>{accent}</em>
       </h1>
       <p>{description}</p>
+      {invitationReference && (login || signup) && (
+        <p>Use the email address that received your partner invitation.</p>
+      )}
       <form method="post" onSubmit={submit}>
         {signup && (
           <label>
@@ -293,18 +358,24 @@ export function AccountForm({ mode: step }: { mode: Mode }) {
         {login ? (
           <>
             New to Make My Marriage?{" "}
-            <Link href="/register">Create an account</Link>
+            <Link href={invitationHref("/register", invitationReference)}>
+              Create an account
+            </Link>
           </>
         ) : (
           <>
             {signup ? "Already have an account? " : ""}
-            <Link href="/sign-in">
+            <Link href={signInHref}>
               {signup ? "Sign in" : "Back to sign in"}
             </Link>
           </>
         )}
         {((login && error === credentialsError) || verify) && (
-          <Link href="/resend-verification">Request a verification link</Link>
+          <Link
+            href={invitationHref("/resend-verification", invitationReference)}
+          >
+            Request a verification link
+          </Link>
         )}
         {reset && <Link href="/forgot-password">Request a new reset link</Link>}
       </div>

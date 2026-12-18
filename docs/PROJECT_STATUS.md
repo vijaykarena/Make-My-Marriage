@@ -4,6 +4,18 @@ Signed-in couples can create a private wedding and return to its overview. The h
 
 ## Milestones
 
+### 2026-12-18 · Milestone 3.2 — Partner invitations (complete)
+
+- Vijay approved the desktop and mobile Stitch designs for Phase 3.2.1.
+- Phase 3.2.2 adds the invitation model, input validation and internal services for creating, previewing, replacing and revoking invitations. Only one partner invitation can be pending. Invitations expire after seven days or at wedding expiry, whichever comes first.
+- 2026-12-18 · Phase 3.2.3 adds the members and partner invitation management APIs, manual link generation and Brevo dispatch. Automated tests use local synthetic accounts and simulated Brevo results. Live delivery and recovery after an interrupted send remain unverified.
+- 2026-12-18 · Phase 3.2.4 adds the dashboard invitation card, pending delivery status, resend, link replacement and revocation confirmations, and the joined administrator list. A manual link is available when email is disabled.
+- Phase 3.2.5 adds the invitation landing page, private continuation through registration and sign-in, and guidance for expired links and mismatched accounts.
+- 2026-12-18 · Phase 3.2.6 lets the invited partner explicitly accept and open the shared dashboard as an equal administrator. The transaction checks the current account and link, enforces the membership and administrator limits, and consumes the invitation.
+- Phase 3.2.7 verifies the email and manual link flows using an isolated database. The email browser test follows a replacement link through registration, email verification and acceptance. The dashboard hides a saved copy of a link after it detects a newer version. Live Brevo delivery remains unverified, and automatic recovery of interrupted sends is pending.
+- Invitation previews keep separate continuations for each link, and sign-in checks for invitations opened in other tabs. Email links are usable while delivery confirmation is pending. Overlapping sends resolve independently, and failed sends preserve the current shareable link. The welcome page explains how invited partners can join.
+- Following an invitation through registration, verification and sign-in preserves the selected wedding when several invitations are open. Requesting an email resend restarts dashboard polling.
+
 ### 2026-12-17 · Milestone 3.1 — Wedding creation and workspace overview (complete)
 
 - A verified user can choose Bride or Groom, edit the prefilled name, customize the suggested title, preview the wedding and submit today’s date or a future date in India time.

@@ -71,3 +71,43 @@ test("password setup is required only after opening the email link", async ({
   });
   await expect(page.getByText("Continue to sign in")).toBeVisible();
 });
+
+for (const entry of ["sign-in", "verify-email"]) {
+  test(`verification recovery from ${entry} keeps the selected invitation`, async ({
+    page,
+  }) => {
+    const reference = "a".repeat(64);
+    await page.route("**/api/auth/callback/credentials", (route) =>
+      route.fulfill({
+        status: 401,
+        json: {
+          url: new URL(
+            "/sign-in?error=CredentialsSignin",
+            route.request().url(),
+          ).href,
+        },
+      }),
+    );
+    await page.route("**/api/v1/auth/resend-verification", (route) =>
+      route.fulfill({ status: 202, json: { data: { state: "ACCEPTED" } } }),
+    );
+    await page.goto(`/${entry}?invite=${reference}`);
+    if (entry === "sign-in") {
+      await page.getByLabel("Email address").fill("partner@example.test");
+      await page.getByLabel("Password", { exact: true }).fill("incorrect");
+      await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    }
+    await page
+      .getByRole("link", { name: "Request a verification link" })
+      .click();
+    await expect(page).toHaveURL(
+      new RegExp("/resend-verification\\?invite=" + reference + "$"),
+    );
+    await page.getByLabel("Email address").fill("partner@example.test");
+    const request = page.waitForRequest("**/api/v1/auth/resend-verification");
+    await page
+      .getByRole("button", { name: "Resend verification email" })
+      .click();
+    expect((await request).headers()["x-invitation-reference"]).toBe(reference);
+  });
+}

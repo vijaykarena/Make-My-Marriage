@@ -21,12 +21,15 @@ Set these server-only values in the ignored `.env.local` file. Start from [the t
 - Set `BREVO_API_KEY` and `BREVO_SENDER_EMAIL` using a verified Brevo sender. Set `EMAIL_ENABLED=true` when ready to send real mail.
 - Set `APP_BASE_URL` and `NEXTAUTH_URL` to the same origin. Use http://localhost:3000 in development and HTTPS in production. Development links must be opened on the same machine.
 - Generate separate random values for `AUTH_SECRET` and `RATE_LIMIT_HMAC_SECRET`. Keep credentials out of Git and chat.
+- On self-hosted production deployments, set `TRUSTED_CLIENT_IP_HEADER` to the header your trusted reverse proxy overwrites with a single client IP, such as `X-Real-IP` from `proxy_set_header X-Real-IP $remote_addr;` in NGINX. Keep the app server reachable only through that proxy. Missing or invalid client IPs cause rate-limited auth and invitation preview requests to fail. Vercel uses its managed `x-vercel-forwarded-for` header. Local development uses a shared bucket when no header is configured.
 
 Registration, resend and password recovery require email configuration. The server stores a job in Atlas and attempts delivery through Brevo after returning an accepted response. The response does not guarantee delivery. Verification links expire after 24 hours and password reset links after 30 minutes. Production quota handling and recovery of interrupted jobs remain pending.
 
 ## Wedding setup
 
-Sign in and choose **Create Our Wedding**. The form submits a confirmed date in India time. Creation saves the wedding and the first administrator together. Returning members land on `/dashboard`. Invitations and optional onboarding steps are pending. Set `MAX_ACTIVE_WEDDINGS` only if a deployment needs a capacity limit.
+Sign in and choose **Create Our Wedding**. The form submits a confirmed date in India time. Creation saves the wedding and the first administrator together. Returning members land on `/dashboard`. Set `MAX_ACTIVE_WEDDINGS` only if a deployment needs a capacity limit.
+
+Wedding administrators can manage partner invitations from the dashboard. When Brevo is enabled, the dashboard sends invitation email. When email is disabled, it creates a link for manual sharing. Partners sign in with the verified invited email, choose **Accept invitation**, and land on the shared dashboard as equal administrators. Review the [invitation API contract](docs/API_DESIGN.md) for API usage.
 
 ## Checks
 
@@ -36,6 +39,10 @@ Sign in and choose **Create Our Wedding**. The form submits a confirmed date in 
 - `npm run build` creates a production build. Use `npm start` to serve it.
 
 Run `npm test` for Vitest and `npm run test:e2e` for Playwright navigation checks. Use Playwright Chromium or set `CHROME_CHANNEL=chrome`. Tests simulate the email API and do not send mail.
+
+Run `npm run test:invitations` for partner invitation service, route and registration queue tests. They use a temporary local MongoDB replica set and simulated email outcomes. Only `mongod` on PATH is required in addition to project dependencies.
+
+Run `npm run test:invitation-email` to exercise invitation delivery, resend, registration, verification in another tab and acceptance in the same browser flow. It uses `mongod` and Playwright Chromium or `CHROME_CHANNEL=chrome`. The runner captures outbound Brevo messages in a temporary local mailbox with synthetic recipients.
 
 Run `npm run build` and then `npm run test:wedding` for the isolated browser suite. It needs `mongod` on PATH and Playwright Chromium or `CHROME_CHANNEL=chrome`. The runner starts a temporary loopback replica set with synthetic accounts, disables email, tests the production build on a separate port and removes its test directory on exit. It does not use Atlas.
 

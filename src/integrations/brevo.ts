@@ -26,7 +26,9 @@ export function mailEnabled() {
 
 type Message = { email: string; subject: string; textContent: string };
 
-export async function sendAccountEmail({
+export class BrevoRejection extends Error {}
+
+export async function sendTransactionalEmail({
   email,
   subject,
   textContent,
@@ -44,7 +46,13 @@ export async function sendAccountEmail({
     }),
     signal: AbortSignal.timeout(8000),
   });
-  if (!response.ok) throw Error("Brevo rejected the email");
+  if (!response.ok) {
+    if (response.status >= 500 || response.status === 408)
+      throw Error("Brevo did not confirm acceptance");
+    throw new BrevoRejection("Brevo rejected the email");
+  }
   const receipt = await response.json();
   if (!receipt.messageId) throw Error("Brevo did not confirm acceptance");
 }
+
+export const sendAccountEmail = sendTransactionalEmail;

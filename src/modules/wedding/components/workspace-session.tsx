@@ -23,15 +23,32 @@ export function WorkspaceSession({
   const accountChanged = !!data?.user && data.user.id !== accountId;
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [switching, setSwitching] = useState(false);
+
+  useEffect(() => {
+    if (typeof BroadcastChannel === "undefined") return;
+    const channel = new BroadcastChannel("mmm-sign-in");
+    channel.onmessage = (event) => {
+      if (event.data === accountId) return;
+      // Discard the old page and its drafts. Only the server chooses the account.
+      setSwitching(true);
+      window.location.reload();
+    };
+    return () => channel.close();
+  }, [accountId]);
 
   useEffect(() => {
     // Switching windows can change focus without changing tab visibility.
-    function checkAccount() {
-      void update();
+    async function checkAccount() {
+      // NextAuth keeps stale data on null. Undefined means the check was skipped.
+      if ((await update()) === null) {
+        setSwitching(true);
+        router.replace("/sign-in");
+      }
     }
     window.addEventListener("focus", checkAccount);
     return () => window.removeEventListener("focus", checkAccount);
-  }, [update]);
+  }, [router, update]);
 
   useEffect(() => {
     if (status === "unauthenticated") router.replace("/sign-in");
@@ -58,7 +75,7 @@ export function WorkspaceSession({
     }
   }
 
-  if (!data?.user || accountChanged)
+  if (switching || !data?.user || accountChanged)
     return <p role="status">Checking your session…</p>;
 
   return (

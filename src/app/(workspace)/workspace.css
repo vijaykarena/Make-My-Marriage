@@ -399,6 +399,119 @@
   margin-top: 10px;
   font: 600 27px/1.1 var(--serif);
 }
+.ws-partner {
+  margin: 8px auto 0;
+  max-width: 780px;
+  padding: clamp(20px, 4vw, 40px);
+  background: #fffdfb;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+}
+.ws-partner h2 {
+  font: 600 clamp(32px, 5vw, 46px)/1.05 var(--serif);
+  margin: 0;
+}
+.ws-partner-title,
+.ws-partner-recipient,
+.ws-partner-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.ws-partner-recipient,
+.ws-partner-form,
+.ws-partner-members,
+.ws-partner-actions,
+.ws-partner-share,
+.ws-partner-confirm {
+  margin-top: 16px;
+}
+.ws-partner-form > .ws-partner-actions,
+.ws-partner-share > .ws-partner-actions {
+  margin-top: 6px;
+}
+.ws-partner label {
+  font-weight: 600;
+}
+.ws-partner input {
+  flex: 1 1 250px;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 14px;
+  min-height: 46px;
+  background: white;
+  border: 1px solid #ae8f8e;
+  border-radius: 9px;
+}
+.ws-partner button {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 10px 15px;
+  min-height: 46px;
+  background: white;
+}
+.ws-partner button:hover:not(:disabled) {
+  border-color: var(--wine);
+}
+.ws-partner .ws-partner-primary {
+  background: var(--wine);
+  color: white;
+}
+.ws-partner .ws-partner-primary:hover:not(:disabled) {
+  background: #70253d;
+}
+.ws-partner .ws-partner-danger,
+.ws-partner-error {
+  color: #9c2639;
+}
+.ws-partner-confirm {
+  background: #fff5f3;
+  border-radius: 12px;
+  padding: 16px;
+}
+.ws-partner h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.ws-partner-status,
+.ws-partner-error,
+.ws-partner-form p {
+  font-size: 0.9rem;
+  margin-top: 10px;
+}
+.ws-partner-pending,
+.ws-partner-role {
+  border-radius: 20px;
+  font-size: 0.85rem;
+  padding: 4px 10px;
+}
+.ws-partner-pending {
+  color: #754712;
+  background: #fff0d8;
+}
+.ws-partner-role {
+  color: var(--wine);
+  background: #fae9e8;
+}
+.ws-partner-members {
+  list-style: none;
+  padding: 0;
+}
+.ws-partner-members li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 530px) {
+  .ws-partner-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 @media (max-width: 980px) {
   .ws-options {
     grid-template-columns: 1fr 1fr;

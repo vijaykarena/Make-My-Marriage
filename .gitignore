@@ -7,6 +7,8 @@
 /playwright-report/
 /test-results/
 /blob-report/
+/graphify-out/
+/.codex/config.toml
 /.vercel/
 /.wrangler/
 .env*
