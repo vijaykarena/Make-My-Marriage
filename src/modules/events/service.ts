@@ -9,6 +9,8 @@ import {
 } from "@/models/event";
 import { Task } from "@/models/task";
 import { Expense } from "@/models/expense";
+import { Guest } from "@/models/guest";
+import { detachEvent } from "../guests/service";
 import { Wedding } from "@/models/wedding";
 import { lockMember, requireMember, type Actor } from "../wedding/guards";
 import { WeddingError } from "../wedding/service";
@@ -135,7 +137,10 @@ export async function preview(
         tasks: await Task.countDocuments({ weddingId, eventId }).session(
           session,
         ),
-        guestUnits: 0,
+        guestUnits: await Guest.countDocuments({
+          weddingId,
+          eventIds: eventId,
+        }).session(session),
         expenses: await Expense.countDocuments({ weddingId, eventId }).session(
           session,
         ),
@@ -197,6 +202,7 @@ export async function mutate(
       kind: "EVENT" as const,
     };
     if (request.action === "delete") {
+      await detachEvent(weddingId, eventId, actor.id, session);
       await Task.updateMany(
         { weddingId, eventId },
         {
@@ -231,8 +237,10 @@ export async function mutate(
     } else {
       row.updatedBy = new mongoose.Types.ObjectId(actor.id);
       if (action !== "create") row.revision++;
-      if (action === "cancel") row.cancelledAt = new Date();
-      else {
+      if (action === "cancel") {
+        await detachEvent(weddingId, eventId, actor.id, session);
+        row.cancelledAt = new Date();
+      } else {
         const parsed = eventInput.safeParse({
           ...(!row.isNew ? input(row) : {}),
           ...body,

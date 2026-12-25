@@ -6,6 +6,9 @@ import "./dashboard.css";
 import "./events.css";
 import "./tasks.css";
 import "./expenses.css";
+import "./guests.css";
+import { GuestBoard } from "@/modules/guests/board";
+import { guestPage, overview as guestOverview } from "@/modules/guests/queries";
 import { ExpenseBoard } from "@/modules/expenses/board";
 import { expensePage, overview } from "@/modules/expenses/queries";
 import { balance } from "@/modules/expenses/money";
@@ -31,18 +34,29 @@ export default async function Dashboard({
       : null;
   const weddingId = workspace ? String(workspace.wedding._id) : "";
   const live = !!workspace && !sample;
-  const [events, taskCounts, tasks, expenseTotals, expenses] =
-    await Promise.all([
-      live && (!section || section === "events" || section === "tasks")
-        ? schedule(weddingId)
-        : [],
-      live && !section
-        ? taskSummary(weddingId)
-        : { total: 0, completed: 0, overdue: 0 },
-      live && section === "tasks" ? taskBoard(weddingId) : [],
-      live && !section ? overview(weddingId) : balance(0, 0),
-      live && section === "expenses" ? expensePage(weddingId, query) : null,
-    ]);
+  const [
+    events,
+    taskCounts,
+    tasks,
+    expenseTotals,
+    expenses,
+    guestCounts,
+    guests,
+  ] = await Promise.all([
+    live && (!section || section === "events" || section === "tasks")
+      ? schedule(weddingId)
+      : [],
+    live && !section
+      ? taskSummary(weddingId)
+      : { total: 0, completed: 0, overdue: 0 },
+    live && section === "tasks" ? taskBoard(weddingId) : [],
+    live && !section ? overview(weddingId) : balance(0, 0),
+    live && section === "expenses" ? expensePage(weddingId, query) : null,
+    live && !section
+      ? guestOverview(weddingId)
+      : { invitationUnits: 0, invitedMembers: 0 },
+    live && section === "guests" ? guestPage(weddingId, query) : null,
+  ]);
   return (
     <WorkspaceSession accountId={accountId}>
       {workspace ? (
@@ -56,6 +70,7 @@ export default async function Dashboard({
           events={events}
           taskCounts={taskCounts}
           expenseTotals={expenseTotals}
+          guestCounts={guestCounts}
           liveSection={
             !sample && section === "events" ? (
               <EventSchedule
@@ -91,6 +106,14 @@ export default async function Dashboard({
                 add={add === "1"}
                 {...expenses}
               />
+            ) : guests ? (
+              <GuestBoard
+                key={weddingId}
+                weddingId={weddingId}
+                accountId={accountId}
+                add={add === "1"}
+                {...guests}
+              />
             ) : null
           }
           refresh={
@@ -98,6 +121,7 @@ export default async function Dashboard({
             (!section ||
               section === "events" ||
               section === "tasks" ||
+              section === "guests" ||
               section === "expenses") ? (
               <DashboardRefresh />
             ) : null

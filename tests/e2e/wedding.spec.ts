@@ -820,6 +820,101 @@ test("editing an expense preserves its deadline unless the due date changes", as
   expect(cleared.body.dueAt).toBeNull();
   expect(cleared.data).not.toHaveProperty("dueAt");
 });
+test("partners manage households and review a guest CSV", async ({
+  page,
+  browser,
+}) => {
+  const other = await browser.newContext({
+    baseURL: process.env.WEDDING_TEST_URL,
+    extraHTTPHeaders: { "x-test-client-ip": "192.0.2.5" },
+  });
+  try {
+    const partner = await other.newPage();
+    await login(page, "priya");
+    await login(partner, "dev");
+    const { data: me } = await (
+      await page.request.get("/api/v1/users/me")
+    ).json();
+    const url = "/api/v1/weddings/" + me.membership.weddingId + "/events";
+    const wedding = await (
+      await page.request.get(url.replace("/events", ""))
+    ).json();
+    const event = await page.request.post(url, {
+      headers: {
+        origin: process.env.WEDDING_TEST_URL!,
+        "X-Expected-Account-Id": me.id,
+        "Idempotency-Key": crypto.randomUUID(),
+      },
+      data: {
+        name: "Reception",
+        type: "RECEPTION",
+        localDate: "2099-02-14",
+        startAt: "2099-02-14T19:00:00+05:30",
+        venueName: "Garden",
+        address: "Surat",
+        expectedLifecycleVersion: wedding.data.lifecycleVersion,
+      },
+    });
+    expect(event.status()).toBe(201);
+    const { data: ceremony } = await event.json();
+    await page.getByRole("link", { name: "Add guest" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Guest type").selectOption("FAMILY");
+    await dialog.getByLabel("Family name").fill("Mehta family");
+    await dialog.getByLabel("People invited").fill("4");
+    await dialog.getByLabel("Side").selectOption("BRIDE");
+    await dialog.getByRole("button", { name: "Create guest" }).click();
+    await expect(
+      page.getByRole("button", { name: /Mehta family/ }),
+    ).toContainText("4 invited");
+    await partner.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(partner.getByText("4 guests", { exact: true })).toBeVisible();
+    await partner
+      .getByRole("navigation", { name: "Wedding planning" })
+      .getByRole("link", { name: "Guests" })
+      .click();
+    await partner.getByText("Counts by side and ceremony").click();
+    await expect(partner.getByText("1 entry · 4 invited")).toBeVisible();
+    await partner.setViewportSize({ width: 375, height: 812 });
+    expect(
+      await partner.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await partner.getByRole("button", { name: "Import CSV" }).click();
+    const modal = partner.getByRole("dialog");
+    const rows = [
+      "kind,name,contactName,email,phone,side,category,invitedCount,eventIds,notes",
+      "INDIVIDUAL,Neha,,,,MUTUAL,Friends,1," + ceremony.id + ",",
+      "FAMILY,Mehta family,,,,BRIDE,,4," + ceremony.id + ",",
+      "INDIVIDUAL,Invalid,,,,BRIDE,,2," + ceremony.id + ",",
+    ];
+    await modal
+      .getByLabel("Guest CSV")
+      .setInputFiles({
+        name: "guests.csv",
+        mimeType: "text/csv",
+        buffer: Buffer.from(rows.join("\n")),
+      });
+    await expect(modal.getByText("2 valid · 1 invalid")).toBeVisible();
+    await expect(
+      modal.getByText(/Import despite possible match/),
+    ).toBeVisible();
+    await modal.getByRole("button", { name: "Import 1 entry" }).click();
+    await expect(partner.getByRole("button", { name: /Neha/ })).toBeVisible();
+    await partner.getByLabel("Guest type filter").selectOption("INDIVIDUAL");
+    await partner.getByRole("button", { name: "Apply filters" }).click();
+    await expect(
+      partner.getByRole("button", { name: /Mehta family/ }),
+    ).toHaveCount(0);
+    await partner.getByLabel("Select Neha").check();
+    await partner.getByRole("button", { name: "Remove selected (1)" }).click();
+    await modal.getByRole("button", { name: "Confirm removal" }).click();
+    await expect(partner.getByRole("button", { name: /Neha/ })).toHaveCount(0);
+  } finally {
+    await other.close();
+  }
+});
 test("both partners see equal administrator roles", async ({ page }) => {
   await login(page, "priya");
   const card = page.getByRole("region", { name: "Wedding administrators" });

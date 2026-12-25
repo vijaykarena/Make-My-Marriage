@@ -1,6 +1,14 @@
 import { WeddingError } from "./service";
+const needsProtection = /^\s*[=+\-@]|^[\t\r\n]/;
+
+export function restoreCell(value: string) {
+  return value.startsWith("'") && needsProtection.test(value.slice(1))
+    ? value.slice(1)
+    : value;
+}
+
 export function cell(value: string) {
-  const safe = /^\s*[=+\-@]|^[\t\r\n]/.test(value) ? "'" + value : value;
+  const safe = needsProtection.test(value) ? "'" + value : value;
   return '"' + safe.replaceAll('"', '""') + '"';
 }
 export function csvResponse(name: string, rows: Iterable<string>) {

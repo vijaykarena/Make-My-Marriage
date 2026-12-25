@@ -263,7 +263,8 @@ export function EventDialog({
           {mode === "cancel" && (
             <p>
               {event?.name} will stay in the cancelled list and leave the active
-              schedule.
+              schedule. Guests will stay on your list, and this ceremony will be
+              removed from their selections.
             </p>
           )}
           {mode === "delete" && preview && (
@@ -274,6 +275,8 @@ export function EventDialog({
                 "Linked tasks will stay on your checklist without this ceremony. "}
               {preview.affectedCounts.expenses > 0 &&
                 "Linked expenses and payments will be kept without this ceremony. "}
+              {preview.affectedCounts.guestUnits > 0 &&
+                "Guests will stay on your list without this ceremony. "}
               {preview.wouldExpireNow
                 ? "This change would end access immediately."
                 : "Wedding access ends on " +

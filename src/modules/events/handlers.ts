@@ -3,6 +3,7 @@ import { z } from "zod";
 import { WeddingEvent } from "@/models/event";
 import { Task } from "@/models/task";
 import { Expense } from "@/models/expense";
+import { summary } from "../guests/queries";
 import {
   checkId,
   readInput,
@@ -80,28 +81,26 @@ export function eventDetails(req: Request, context: Context) {
 export function relationships(req: Request, context: Context) {
   return weddingRequest(async (actor) => {
     const row = await readEvent(context, actor);
+    const eventId = String(row._id);
+    const { perEvent } = await summary(
+      String(row.weddingId),
+      [{ id: eventId, name: row.name, localDate: row.localDate }],
+      undefined,
+      eventId,
+    );
     return {
       albumId: String(row.albumId),
       tasks: await Task.countDocuments({
         weddingId: row.weddingId,
         eventId: row._id,
       }),
-      guestUnits: 0,
+      guestUnits: perEvent[0].invitedUnits,
       expenses: await Expense.countDocuments({
         weddingId: row.weddingId,
         eventId: row._id,
       }),
       vendors: 0,
-      attendance: {
-        eventId: String(row._id),
-        invitedUnits: 0,
-        invitedMembers: 0,
-        attendingMembers: 0,
-        attendingUnits: 0,
-        declinedUnits: 0,
-        pendingUnits: 0,
-        unansweredMemberCapacity: 0,
-      },
+      attendance: perEvent[0],
     };
   });
 }

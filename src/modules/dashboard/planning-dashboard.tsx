@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   ListChecks,
   Wallet,
+  Users,
   MapPin,
   Menu,
 } from "lucide-react";
@@ -30,6 +31,7 @@ type Props = {
   events: Ceremony[];
   taskCounts: { total: number; completed: number; overdue: number };
   expenseTotals: Totals;
+  guestCounts: { invitationUnits: number; invitedMembers: number };
   liveSection: ReactNode;
   refresh: ReactNode;
 };
@@ -190,6 +192,31 @@ function TaskCard({ counts }: { counts: Props["taskCounts"] }) {
     </section>
   );
 }
+function GuestCard({ counts }: { counts: Props["guestCounts"] }) {
+  return (
+    <section className="dashboard-card">
+      <Link
+        className="dashboard-card-title"
+        href={dashboardHref(false, "guests")}
+      >
+        <Users size={20} />
+        Guests
+        <ArrowRight size={16} />
+      </Link>
+      <strong>
+        {counts.invitedMembers}{" "}
+        {counts.invitedMembers === 1 ? "guest" : "guests"}
+      </strong>
+      <span>
+        {counts.invitationUnits} invitation{" "}
+        {counts.invitationUnits === 1 ? "group" : "groups"}
+      </span>
+      <Link className="guest-add" href="/dashboard?section=guests&add=1">
+        Add guest
+      </Link>
+    </section>
+  );
+}
 function ExpenseCard({ totals }: { totals: Totals }) {
   return (
     <section className="dashboard-card expense-summary">
@@ -263,6 +290,7 @@ export function PlanningDashboard({
   events,
   taskCounts,
   expenseTotals,
+  guestCounts,
   liveSection,
   refresh,
 }: Props) {
@@ -292,6 +320,8 @@ export function PlanningDashboard({
                   <EventCard key={feature.id} events={events} />
                 ) : !sample && feature.id === "tasks" ? (
                   <TaskCard key={feature.id} counts={taskCounts} />
+                ) : !sample && feature.id === "guests" ? (
+                  <GuestCard key={feature.id} counts={guestCounts} />
                 ) : !sample && feature.id === "expenses" ? (
                   <ExpenseCard key={feature.id} totals={expenseTotals} />
                 ) : (

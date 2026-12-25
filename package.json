@@ -25,6 +25,7 @@
     "argon2": "0.44.0",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
+    "csv-parse": "6.1.0",
     "lucide-react": "1.91.0",
     "mongoose": "9.13.4",
     "next": "16.5.1",

@@ -4,12 +4,19 @@ Signed-in couples can create a private wedding and return to its overview. The h
 
 ## Milestones
 
+### 2026-12-25 · Milestone 4.4 — Guest management (complete)
+
+- Members can add, edit and remove individuals or families, including households without email. Each entry has a headcount, side, optional contact details, category and notes, and one or more invited ceremonies. Cancelling or deleting a ceremony preserves the guest and removes that selection.
+- The dashboard counts invited people and invitation groups. Guests shows counts by side and ceremony, search, sorting, filters and bulk removal. A family invited to multiple ceremonies counts once in the wedding total.
+- CSV import previews errors and potential duplicates before saving. Members can download a template, copy ceremony IDs and export the filtered list. Imports accept up to 1,000 rows and 1 MB, saved in batches of up to 50.
+- Each guest has a private invitation record. Shareable links, email delivery and RSVP submissions are planned for 4.5. Vendor management has moved to v2.
+
 ### 2026-12-25 · Milestone 4.3 — Expense tracker (complete)
 
 - Members can record agreed INR costs, custom categories, due dates, notes and receipt references. They can link a ceremony and add or select a manual vendor. Deleting a ceremony keeps its expenses and payments.
 - Members can record, correct or remove advances and installments. Amounts use integer paise. The server recalculates balances, rejects overpayments and prevents stale edits and duplicate payment retries.
 - The dashboard shows total, paid and outstanding amounts. Expenses supports search, filters, sorting, category, ceremony and vendor summaries, and filtered CSV downloads. Each payment has one row with repeated expense totals. Unpaid expenses have one row with blank payment fields.
-- Receipt file uploads depend on the private media service. Full vendor management is planned for Milestone 4.4.
+- Receipt file uploads depend on the private media service. Full vendor management is planned for v2.
 
 ### 2026-12-25 · Milestone 4.2 — Shared tasks and wedding checklist (complete)
 

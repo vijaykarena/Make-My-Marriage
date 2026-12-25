@@ -70,22 +70,35 @@ export async function weddingRequest(
   }
 }
 
-export async function readInput(
-  req: Request,
-  requireKey = true,
-  maxBytes = 8192,
-) {
+export function checkOrigin(req: Request) {
   if (
     !process.env.APP_BASE_URL ||
     req.headers.get("origin") !== new URL(process.env.APP_BASE_URL).origin
   )
     throw new WeddingError(403, "FORBIDDEN");
+  if (new URL(req.url).search) throw new WeddingError(422, "INVALID_INPUT");
+}
+
+export async function readInput(
+  req: Request,
+  requireKey = true,
+  maxBytes = 8192,
+) {
+  checkOrigin(req);
   if (req.headers.get("content-type")?.split(";")[0] !== "application/json")
     throw new WeddingError(415, "UNSUPPORTED_MEDIA_TYPE");
-  if (new URL(req.url).search) throw new WeddingError(422, "INVALID_INPUT");
   const key = req.headers.get("idempotency-key") ?? "";
   if (requireKey && !/^\S{16,128}$/.test(key))
     throw new WeddingError(422, "INVALID_KEY");
+  const bytes = await readBytes(req, maxBytes);
+  try {
+    return { key, body: JSON.parse(bytes.toString()) as unknown };
+  } catch {
+    throw new WeddingError(400, "INVALID_JSON");
+  }
+}
+
+export async function readBytes(req: Request, maxBytes: number) {
   const reader = req.body?.getReader();
   if (!reader) throw new WeddingError(400, "INVALID_JSON");
   const chunks = [];
@@ -100,12 +113,5 @@ export async function readInput(
     }
     chunks.push(value);
   }
-  try {
-    return {
-      key,
-      body: JSON.parse(Buffer.concat(chunks).toString()) as unknown,
-    };
-  } catch {
-    throw new WeddingError(400, "INVALID_JSON");
-  }
+  return Buffer.concat(chunks);
 }
