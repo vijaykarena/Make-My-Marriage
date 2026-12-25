@@ -138,6 +138,7 @@ try {
         "tests/integration/partner-api.test.ts",
         "tests/integration/registration.test.ts",
         "tests/integration/events.test.ts",
+        "tests/integration/tasks.test.ts",
       ],
       {
         env: { ...env, TRUSTED_CLIENT_IP_HEADER: "", INVITATION_TEST_DB: name },

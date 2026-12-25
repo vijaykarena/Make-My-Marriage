@@ -18,6 +18,7 @@ import { User } from "@/modules/auth/db";
 import { mutate, preview, schedule } from "@/modules/events/service";
 import { weddingDates } from "@/modules/wedding/utils";
 import { WeddingAccepted } from "@/modules/wedding/http";
+import { changeTask, taskBoard } from "@/modules/tasks/service";
 
 const { INVITATION_TEST_DB, MONGODB_DB_NAME, MONGODB_URI } = process.env;
 const actor = { id: "", version: 0 };
@@ -130,6 +131,16 @@ describe.skipIf(!INVITATION_TEST_DB)(
       const [first, second] = await Promise.all([create(), create()]);
       expect(second).toEqual(first);
       const [event] = await schedule(weddingId);
+      await changeTask(
+        actor,
+        weddingId,
+        "",
+        {
+          action: "create",
+          body: { title: "Confirm décor", eventId: event.id },
+        },
+        randomUUID(),
+      );
       expect(await WeddingEvent.countDocuments({ weddingId })).toBe(1);
       expect(await Album.countDocuments({ weddingId })).toBe(1);
       expect((await Wedding.findById(weddingId))?.expiresAt.toISOString()).toBe(
@@ -190,6 +201,7 @@ describe.skipIf(!INVITATION_TEST_DB)(
         albumAction: "KEEP_AS_CUSTOM" as const,
       };
       expect(await preview(actor, weddingId, event.id)).toMatchObject({
+        affectedCounts: { tasks: 1 },
         wouldExpireNow: true,
         newExpiresAt: weddingDates(primaryDate).expiresAt,
       });
@@ -203,6 +215,9 @@ describe.skipIf(!INVITATION_TEST_DB)(
         ),
       ).rejects.toMatchObject({ message: "CONFIRM_IMMEDIATE_EXPIRY" });
       expect(await schedule(weddingId)).toEqual([event]);
+      expect(await taskBoard(weddingId)).toMatchObject([
+        { eventId: event.id, revision: 0 },
+      ]);
       expect((await Album.findById(event.albumId))?.kind).toBe("EVENT");
       expect(
         await mutate(
@@ -215,6 +230,9 @@ describe.skipIf(!INVITATION_TEST_DB)(
       ).toBeInstanceOf(WeddingAccepted);
       expect((await Wedding.findById(weddingId))?.status).toBe("DELETING");
       expect((await Album.findById(event.albumId))?.kind).toBe("CUSTOM");
+      expect(await taskBoard(weddingId)).toMatchObject([
+        { title: "Confirm décor", eventId: undefined, revision: 1 },
+      ]);
     });
   },
 );

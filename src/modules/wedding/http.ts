@@ -33,6 +33,10 @@ export async function weddingRequest(
     const user = await currentUser();
     if (!user) throw new WeddingError(401, "UNAUTHENTICATED");
     const data = await run(user);
+    if (data instanceof Response) {
+      data.headers.set("X-Request-Id", requestId);
+      return data;
+    }
     if (data instanceof WeddingAccepted)
       return Response.json(
         {
@@ -66,7 +70,11 @@ export async function weddingRequest(
   }
 }
 
-export async function readInput(req: Request, requireKey = true) {
+export async function readInput(
+  req: Request,
+  requireKey = true,
+  maxBytes = 8192,
+) {
   if (
     !process.env.APP_BASE_URL ||
     req.headers.get("origin") !== new URL(process.env.APP_BASE_URL).origin
@@ -86,7 +94,7 @@ export async function readInput(req: Request, requireKey = true) {
     const { done, value } = await reader.read();
     if (done) break;
     size += value.length;
-    if (size > 8192) {
+    if (size > maxBytes) {
       await reader.cancel();
       throw new WeddingError(413, "TOO_LARGE");
     }

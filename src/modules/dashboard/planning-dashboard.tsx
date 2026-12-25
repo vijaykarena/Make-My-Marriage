@@ -4,6 +4,7 @@ import {
   ArrowRight,
   CalendarDays,
   LayoutDashboard,
+  ListChecks,
   MapPin,
   Menu,
 } from "lucide-react";
@@ -25,7 +26,8 @@ type Props = {
   weddingId: string;
   partner: PartnerAccess | null;
   events: Ceremony[];
-  liveSchedule: ReactNode;
+  taskCounts: { total: number; completed: number; overdue: number };
+  liveSection: ReactNode;
   refresh: ReactNode;
 };
 
@@ -160,6 +162,31 @@ function EventCard({ events }: { events: Ceremony[] }) {
     </section>
   );
 }
+function TaskCard({ counts }: { counts: Props["taskCounts"] }) {
+  const { total, completed, overdue } = counts;
+  return (
+    <section className="dashboard-card task-summary">
+      <Link
+        className="dashboard-card-title"
+        href={dashboardHref(false, "tasks")}
+      >
+        <ListChecks size={20} />
+        Tasks
+        <ArrowRight size={16} />
+      </Link>
+      <strong>
+        {completed} of {total}
+      </strong>
+      <span>Completed · {overdue} overdue</span>
+      {total > 0 && (
+        <progress aria-label="Tasks completed" value={completed} max={total} />
+      )}
+      <Link className="task-add" href="/dashboard?section=tasks&add=1">
+        Add task
+      </Link>
+    </section>
+  );
+}
 function SampleRows({
   feature,
   overview = false,
@@ -208,7 +235,8 @@ export function PlanningDashboard({
   weddingId,
   partner,
   events,
-  liveSchedule,
+  taskCounts,
+  liveSection,
   refresh,
 }: Props) {
   const active = features.find((feature) => feature.id === section);
@@ -235,6 +263,8 @@ export function PlanningDashboard({
               .map((feature) =>
                 !sample && feature.id === "events" ? (
                   <EventCard key={feature.id} events={events} />
+                ) : !sample && feature.id === "tasks" ? (
+                  <TaskCard key={feature.id} counts={taskCounts} />
                 ) : (
                   <FeatureCard
                     key={feature.id}
@@ -261,7 +291,7 @@ export function PlanningDashboard({
                 <SampleRows feature={active} />
               </>
             ) : (
-              (liveSchedule ?? (
+              (liveSection ?? (
                 <section className="dashboard-panel">
                   <span className="dashboard-coming">Coming soon</span>
                   <h2>{active.name}</h2>

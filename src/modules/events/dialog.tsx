@@ -270,6 +270,8 @@ export function EventDialog({
             <p>
               Delete {event?.name} permanently? Its album will be kept as a
               custom album.{" "}
+              {preview.affectedCounts.tasks > 0 &&
+                "Linked tasks will stay on your checklist without this ceremony. "}
               {preview.wouldExpireNow
                 ? "This change would end access immediately."
                 : "Wedding access ends on " +

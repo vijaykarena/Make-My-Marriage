@@ -49,11 +49,13 @@ const fields = z.strictObject({
   dressCode: optional(160),
   description: optional(2000),
 });
-export const eventInput = fields.strip().refine(
-  (value) =>
-    today(new Date(value.startAt)) === value.localDate &&
-    (!value.endAt || Date.parse(value.endAt) > Date.parse(value.startAt)),
-);
+export const eventInput = fields
+  .strip()
+  .refine(
+    (value) =>
+      today(new Date(value.startAt)) === value.localDate &&
+      (!value.endAt || Date.parse(value.endAt) > Date.parse(value.startAt)),
+  );
 export type EventInput = z.infer<typeof eventInput>;
 const lifecycle = {
   expectedLifecycleVersion: z.int().nonnegative(),
@@ -106,6 +108,7 @@ export type Ceremony = EventInput & {
   updatedAt: string;
 };
 export type Preview = {
+  affectedCounts: { tasks: number };
   revision: number;
   lifecycleVersion: number;
   newExpiresAt: string;

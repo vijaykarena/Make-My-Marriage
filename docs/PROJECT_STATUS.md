@@ -4,6 +4,14 @@ Signed-in couples can create a private wedding and return to its overview. The h
 
 ## Milestones
 
+### 2026-12-25 · Milestone 4.2 — Shared tasks and wedding checklist (complete)
+
+- Wedding members can create, edit and delete tasks with priority, an optional ceremony, an India-time deadline and up to 50 subtasks. Deleting a ceremony keeps its tasks and clears their event links.
+- The list and Kanban views support status, My tasks, overdue and ceremony filters. The dashboard shows completed, total and overdue counts. The board and overview refresh on focus and every 30 seconds while visible.
+- One member can claim a task at a time. The claimant or an administrator can release, complete or reopen it. Reopening makes the task available again. Tests cover concurrent claims, stale edits and permission checks.
+- Members can select from 15 Indian wedding checklist items. Repeated imports skip existing items. CSV export includes task details and subtasks, with a limit of 3,000 tasks or 4 MB.
+- Manager invitations and removal remain pending. The task permissions support existing manager memberships.
+
 ### 2026-12-25 · Milestone 4.1 — Wedding events and calendar (complete)
 
 - Wedding members can add, edit, reschedule, cancel and delete ceremonies. Events include venue details, a map link, dress code and notes. The timeline and monthly calendar use India time and show status filters. Cancelled ceremonies remain available under Cancelled.

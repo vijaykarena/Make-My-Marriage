@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import { z } from "zod";
 import { WeddingEvent } from "@/models/event";
+import { Task } from "@/models/task";
 import {
   checkId,
   readInput,
@@ -74,7 +75,10 @@ export function relationships(req: Request, context: Context) {
     const row = await readEvent(context, actor);
     return {
       albumId: String(row.albumId),
-      tasks: 0,
+      tasks: await Task.countDocuments({
+        weddingId: row.weddingId,
+        eventId: row._id,
+      }),
       guestUnits: 0,
       expenses: 0,
       vendors: 0,

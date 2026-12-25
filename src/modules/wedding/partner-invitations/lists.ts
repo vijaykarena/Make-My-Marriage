@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import { z } from "zod";
 import { Membership } from "@/models/membership";
+import { Task } from "@/models/task";
 import { WorkspaceInvitation } from "@/models/workspace-invitation";
 import { User } from "@/modules/auth/db";
 import { WeddingPage, weddingRequest } from "../http";
@@ -120,6 +121,20 @@ export function listMembers(req: Request, context: Context) {
       _id: { $in: rows.map((row) => row.userId) },
     }).select("name email");
     const people = new Map(users.map((user) => [String(user._id), user]));
+    const claims = await Task.find({
+      weddingId,
+      claimedBy: { $in: rows.map((row) => row.userId) },
+    })
+      .select("status claimedBy")
+      .lean();
+    const counts = new Map<string, { inProgress: number; completed: number }>();
+    for (const task of claims) {
+      const id = String(task.claimedBy);
+      const count = counts.get(id) ?? { inProgress: 0, completed: 0 };
+      if (task.status === "IN_PROGRESS") count.inProgress++;
+      if (task.status === "COMPLETED") count.completed++;
+      counts.set(id, count);
+    }
     return page(
       rows.map((row) => {
         const userId = String(row.userId);
@@ -132,7 +147,7 @@ export function listMembers(req: Request, context: Context) {
           email: user.email,
           role: row.role,
           joinedAt: row.joinedAt,
-          taskCounts: { inProgress: 0, completed: 0 },
+          taskCounts: counts.get(userId) ?? { inProgress: 0, completed: 0 },
         };
       }),
     );

@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -90,21 +90,6 @@ function Calendar({
       </div>
     </div>
   );
-}
-export function EventRefresh() {
-  const router = useRouter();
-  useEffect(() => {
-    function refresh() {
-      if (document.visibilityState === "visible") router.refresh();
-    }
-    window.addEventListener("focus", refresh);
-    const timer = setInterval(refresh, 30000);
-    return () => {
-      clearInterval(timer);
-      window.removeEventListener("focus", refresh);
-    };
-  }, [router]);
-  return null;
 }
 export function EventSchedule({
   events,

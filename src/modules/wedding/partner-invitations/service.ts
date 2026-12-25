@@ -11,6 +11,7 @@ import {
 import { limited } from "@/modules/auth/db";
 import { publicWedding, WeddingError } from "../service";
 import {
+  lockMember,
   verifiedUser,
   lockWedding,
   requireMember,
@@ -69,14 +70,12 @@ async function adminWrite<T>(
   await connect();
   await Promise.all([WorkspaceInvitation.init(), InvitationReceipt.init()]);
   return mongoose.connection.transaction(async (session) => {
-    const user = await verifiedUser(actor, session);
-    const member = await Membership.findOne({
+    const { user, member, wedding } = await lockMember(
+      actor,
       weddingId,
-      userId: user._id,
-    }).session(session);
-    if (!member) throw new WeddingError(404, "NOT_FOUND");
+      session,
+    );
     if (member.role !== "ADMIN") throw new WeddingError(403, "FORBIDDEN");
-    const wedding = await lockWedding(weddingId, session);
     return run(session, user.emailNormalized, wedding.expiresAt);
   });
 }

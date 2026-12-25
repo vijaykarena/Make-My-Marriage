@@ -7,14 +7,9 @@ import {
   WeddingEvent,
   type EventRecord,
 } from "@/models/event";
-import { Membership } from "@/models/membership";
+import { Task } from "@/models/task";
 import { Wedding } from "@/models/wedding";
-import {
-  lockWedding,
-  verifiedUser,
-  requireMember,
-  type Actor,
-} from "../wedding/guards";
+import { lockMember, requireMember, type Actor } from "../wedding/guards";
 import { WeddingError } from "../wedding/service";
 import { WeddingAccepted } from "../wedding/http";
 import { timezone, weddingDates } from "../wedding/utils";
@@ -136,7 +131,9 @@ export async function preview(
       newExpiresAt: expiresAt,
       wouldExpireNow: expiresAt.getTime() <= Date.now(),
       affectedCounts: {
-        tasks: 0,
+        tasks: await Task.countDocuments({ weddingId, eventId }).session(
+          session,
+        ),
         guestUnits: 0,
         expenses: 0,
         vendors: 0,
@@ -164,14 +161,7 @@ export async function mutate(
   const { action, body } = request;
   const scope = key ? hash([actor.id, weddingId, eventId, action, key]) : null;
   return mongoose.connection.transaction(async (session) => {
-    await verifiedUser(actor, session);
-    if (
-      !(await Membership.exists({ userId: actor.id, weddingId }).session(
-        session,
-      ))
-    )
-      throw new WeddingError(404, "NOT_FOUND");
-    const wedding = await lockWedding(weddingId, session);
+    const { wedding } = await lockMember(actor, weddingId, session);
     const receipt =
       scope && (await EventReceipt.findById(scope).session(session));
     if (receipt) {
@@ -204,6 +194,15 @@ export async function mutate(
       kind: "EVENT" as const,
     };
     if (request.action === "delete") {
+      await Task.updateMany(
+        { weddingId, eventId },
+        {
+          $unset: { eventId: 1 },
+          $inc: { revision: 1 },
+          $set: { updatedBy: actor.id },
+        },
+        { session },
+      );
       await row.deleteOne({ session });
       if (request.body.albumAction === "DELETE")
         await Album.deleteOne(album, { session });

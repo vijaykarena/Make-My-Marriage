@@ -44,8 +44,7 @@ export const features: Feature[] = [
     id: "tasks",
     name: "Tasks",
     icon: ListChecks,
-    description:
-      "Share a checklist, assign responsibilities and track deadlines.",
+    description: "Share a checklist, claim tasks and track deadlines.",
     total: "28 of 40",
     detail: "70% complete · 3 overdue",
     rows: [

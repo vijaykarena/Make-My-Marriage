@@ -2,6 +2,7 @@ import type { ClientSession } from "mongoose";
 import { connect } from "@/lib/db";
 import { User } from "@/modules/auth/db";
 import { Wedding } from "@/models/wedding";
+import { Membership } from "@/models/membership";
 import { findWorkspace, WeddingError } from "./service";
 export type Actor = { id: string; version: number };
 function sessionFilter(actor: Actor) {
@@ -33,6 +34,20 @@ export async function lockWedding(weddingId: string, session: ClientSession) {
   );
   if (!wedding) throw new WeddingError(410, "WORKSPACE_UNAVAILABLE");
   return wedding;
+}
+export async function lockMember(
+  actor: Actor,
+  weddingId: string,
+  session: ClientSession,
+) {
+  const user = await verifiedUser(actor, session);
+  const member = await Membership.findOne({
+    weddingId,
+    userId: user._id,
+  }).session(session);
+  if (!member) throw new WeddingError(404, "NOT_FOUND");
+  const wedding = await lockWedding(weddingId, session);
+  return { user, member, wedding };
 }
 export async function requireMember(actor: Actor, weddingId: string) {
   await connect();

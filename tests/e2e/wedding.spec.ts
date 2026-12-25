@@ -585,6 +585,84 @@ test("going back from the expiry warning restores a new event draft", async ({
     dialog.getByRole("button", { name: "Create event" }),
   ).toBeVisible();
 });
+test("partners share task claims, subtasks and dashboard progress", async ({
+  page,
+  browser,
+}) => {
+  const other = await browser.newContext({
+    baseURL: process.env.WEDDING_TEST_URL,
+    extraHTTPHeaders: { "x-test-client-ip": "192.0.2.3" },
+  });
+  try {
+    const partner = await other.newPage();
+    await login(page, "priya");
+    await login(partner, "dev");
+    await page.getByRole("link", { name: "Add task" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Task title").fill("Confirm décor");
+    await dialog.getByLabel("Due date").fill("2000-02-01");
+    await dialog.getByRole("button", { name: "Add subtask" }).click();
+    await dialog.getByLabel("Subtask 1").fill("Call florist");
+    await dialog.getByRole("button", { name: "Create task" }).click();
+    await expect(
+      page.getByRole("button", { name: /Confirm décor/ }),
+    ).toContainText("Overdue");
+    await partner.reload();
+    await expect(partner.getByText("Completed · 1 overdue")).toBeVisible();
+    await partner
+      .getByRole("navigation", { name: "Wedding planning" })
+      .getByRole("link", { name: "Tasks" })
+      .click();
+    await partner.getByRole("button", { name: "Kanban" }).click();
+    await partner.getByRole("button", { name: /Confirm décor/ }).click();
+    await partner.getByRole("button", { name: "Claim task" }).click();
+    await partner.getByRole("button", { name: "My tasks" }).click();
+    await expect(
+      partner.getByRole("button", { name: /Confirm décor/ }),
+    ).toContainText("Dev Mehta");
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(
+      page.getByRole("button", { name: /Confirm décor/ }),
+    ).toContainText("Dev Mehta");
+    await partner.setViewportSize({ width: 375, height: 812 });
+    await partner.getByRole("button", { name: /Confirm décor/ }).click();
+    const details = partner.getByRole("dialog");
+    await details
+      .getByRole("checkbox", { name: "Complete Call florist" })
+      .click();
+    await expect(
+      details.getByRole("checkbox", { name: "Complete Call florist" }),
+    ).toBeChecked();
+    expect(
+      await partner.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await details.getByRole("button", { name: "Complete task" }).click();
+    await expect(
+      partner.getByRole("button", { name: /Confirm décor/ }),
+    ).toContainText("Completed");
+    await page.getByRole("link", { name: "Back to overview" }).click();
+    await expect(page.getByText("1 of 1", { exact: true })).toBeVisible();
+    await expect(page.getByText("Completed · 0 overdue")).toBeVisible();
+    await page
+      .getByRole("navigation", { name: "Wedding planning" })
+      .getByRole("link", { name: "Tasks" })
+      .click();
+    const importChecklist = async () => {
+      await page.getByRole("button", { name: "Wedding checklist" }).click();
+      await dialog.getByRole("button", { name: "Import checklist" }).click();
+    };
+    await importChecklist();
+    await expect(page.getByRole("status")).toContainText("15 added");
+    await importChecklist();
+    await expect(page.getByRole("status")).toContainText(
+      "0 added · 15 already",
+    );
+  } finally {
+    await other.close();
+  }
+});
 test("both partners see equal administrator roles", async ({ page }) => {
   await login(page, "priya");
   const card = page.getByRole("region", { name: "Wedding administrators" });
