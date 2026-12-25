@@ -161,6 +161,12 @@ test("create once, reopen privately and enforce membership", async ({
   const linkInput = pendingCard.getByLabel("Invitation link");
   await expect(linkInput).toHaveValue(/#token=/);
   const initialLink = await linkInput.inputValue();
+  const planning = page.getByRole("navigation", { name: "Wedding planning" });
+  await planning.getByRole("link", { name: "Events", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Events" })).toBeVisible();
+  await expect(linkInput).toHaveCount(0);
+  await planning.getByRole("link", { name: "Dashboard" }).click();
+  await expect(linkInput).toHaveValue(initialLink);
   const guest = await browser.newContext({ baseURL: origin, extraHTTPHeaders });
   let continuation: Cookie | undefined;
   try {
@@ -229,6 +235,14 @@ test("create once, reopen privately and enforce membership", async ({
   await pendingCard.getByRole("button", { name: "Copy new link" }).click();
   await pendingCard.getByRole("button", { name: "Create and copy" }).click();
   await expect(linkInput).not.toHaveValue(initialLink);
+  const replacement = await linkInput.inputValue();
+  await page.getByRole("link", { name: "View sample wedding" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Sample dashboard" }),
+  ).toBeVisible();
+  await expect(linkInput).toHaveCount(0);
+  await page.getByRole("link", { name: "Back to my wedding" }).click();
+  await expect(linkInput).toHaveValue(replacement);
   const stale = await browser.newContext({ baseURL: origin, extraHTTPHeaders });
   try {
     await stale.addCookies([continuation]);
@@ -423,6 +437,47 @@ test("switching accounts clears an open draft and rejects a delayed submission",
   const current = await (await context.request.get("/api/v1/users/me")).json();
   expect(current.data.id).not.toBe(oldAccount.data.id);
   expect(current.data.membership).toBeNull();
+});
+
+test("dashboard keeps sample planning details separate from the shared wedding", async ({
+  page,
+}) => {
+  await login(page, "priya");
+  await expect(
+    page.getByRole("heading", { name: "Dev and Priya’s wedding" }),
+  ).toBeVisible();
+  await expect(page.getByText("₹4,85,000")).toHaveCount(0);
+  const nav = page.getByRole("navigation", { name: "Wedding planning" });
+  await nav.getByRole("link", { name: "Events" }).click();
+  await expect(page.getByRole("heading", { name: "Events" })).toBeVisible();
+  await expect(page.getByText("Coming soon")).toBeVisible();
+  await page.getByRole("link", { name: "View sample events" }).click();
+  await expect(
+    page.getByText("Sample wedding · 28 December 2026"),
+  ).toBeVisible();
+  await expect(page.getByText("Mehendi")).toBeVisible();
+  await expect(page.getByText("Dev and Priya’s wedding")).toHaveCount(0);
+  await page.getByRole("link", { name: "Back to overview" }).click();
+  await expect(page.getByText("₹4,85,000")).toBeVisible();
+  await expect(page.getByText("28 of 40")).toBeVisible();
+  await expect(page.getByText("90 of 120")).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Wedding administrators" }),
+  ).toHaveCount(0);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.getByText("All features").click();
+  await nav.getByRole("link", { name: "Family & team" }).click();
+  await expect(page.getByText("6 members")).toBeVisible();
+  await page.getByRole("link", { name: "Back to my wedding" }).click();
+  await expect(
+    page.getByRole("region", { name: "Wedding administrators" }),
+  ).toBeVisible();
+  await expect(page.getByText("6 members")).toHaveCount(0);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
 });
 
 test("both partners see equal administrator roles", async ({ page }) => {

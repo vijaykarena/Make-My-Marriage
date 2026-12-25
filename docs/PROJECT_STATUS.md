@@ -4,6 +4,12 @@ Signed-in couples can create a private wedding and return to its overview. The h
 
 ## Milestones
 
+### 2026-12-25 · Milestone 3.3 — Shared dashboard and feature previews (complete)
+
+- The dashboard shows the couple’s details, countdown and partner access. Administrators can manage partner invitations from the overview or Family & team.
+- The planning menu opens each feature’s overview. Planned features show Coming soon. **View sample wedding** switches to a read-only example with a ceremony schedule, task progress, guest responses, expenses and other planning details.
+- Sample figures are separate from the couple’s wedding. Live planning records and their dashboard totals depend on the respective feature modules.
+
 ### 2026-12-18 · Milestone 3.2 — Partner invitations (complete)
 
 - Vijay approved the desktop and mobile Stitch designs for Phase 3.2.1.

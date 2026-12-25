@@ -31,8 +31,6 @@
 .ws-primary,
 .ws-preview p,
 .ws-monogram,
-.ws-dashboard dt,
-.ws-dashboard .ws-kicker,
 .ws-grid small,
 .ws-choice,
 .ws-title {
@@ -104,8 +102,7 @@
   color: #695357;
 }
 .workspace .ws-kicker,
-.ws-preview .ws-photo span,
-.ws-dashboard dt {
+.ws-preview .ws-photo span {
   text-transform: uppercase;
   font-size: 11px;
   letter-spacing: 0.17em;
@@ -142,8 +139,7 @@
 }
 .ws-create,
 .ws-invite,
-.ws-preview,
-.ws-dashboard dl {
+.ws-preview {
   border-radius: 22px;
   background: white;
   border: 1px solid var(--line);
@@ -344,8 +340,7 @@
   width: 80%;
   border-color: var(--line);
 }
-.ws-preview strong,
-.ws-cover strong {
+.ws-preview strong {
   display: inline-block;
   border-radius: 30px;
   color: var(--wine);
@@ -354,50 +349,6 @@
   font-weight: 600;
   margin-top: 18px;
   padding: 8px 18px;
-}
-.ws-dashboard {
-  padding-top: clamp(28px, 6vh, 70px);
-}
-.ws-cover {
-  text-align: center;
-  background:
-    linear-gradient(#280b1c70, #2a0f1b9e),
-    url(/home/mandap.webp) center/cover;
-  border-radius: 24px;
-  color: white;
-  padding: clamp(76px, 12vh, 154px) 6%;
-}
-.ws-dashboard .ws-kicker {
-  justify-content: center;
-  color: #ffe6bb;
-  margin-bottom: 24px;
-}
-.ws-cover h1 {
-  font-size: clamp(48px, 6vw, 88px);
-}
-.ws-cover h1 + p {
-  color: white;
-  font: 500 clamp(24px, 2.4vw, 36px) var(--serif);
-  margin: 14px 0;
-}
-.ws-cover em {
-  color: #f7d8a2;
-}
-.ws-dashboard dl {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  margin-top: 24px;
-  padding: 32px 0;
-}
-.ws-dashboard dl div {
-  padding: 0 32px;
-}
-.ws-dashboard dl div + div {
-  border-left: 1px solid var(--line);
-}
-.ws-dashboard dd {
-  margin-top: 10px;
-  font: 600 27px/1.1 var(--serif);
 }
 .ws-partner {
   margin: 8px auto 0;
@@ -537,8 +488,7 @@
 }
 @media (max-width: 800px) {
   .ws-grid,
-  .ws-options,
-  .ws-dashboard dl {
+  .ws-options {
     display: block;
   }
   .workspace main {
@@ -572,17 +522,6 @@
   }
   .ws-header button {
     padding-left: 10px;
-  }
-  .ws-dashboard dl div + div {
-    padding-top: 20px;
-    border: 0;
-  }
-  .ws-dashboard dl div {
-    padding: 0 24px;
-  }
-  .ws-cover {
-    background-image:
-      linear-gradient(#280b1c70, #2a0f1b9e), url(/home/mandap-mobile.webp);
   }
   .ws-options {
     margin-top: 32px;

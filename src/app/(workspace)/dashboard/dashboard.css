@@ -1,0 +1,317 @@
+.workspace main.planning-dashboard {
+  display: grid;
+  grid-template-columns: 222px minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 42px);
+  width: min(1380px, 94%);
+  max-width: none;
+  padding-top: 30px;
+  font-size: 14px;
+}
+.dashboard-nav {
+  align-self: start;
+  position: sticky;
+  top: 24px;
+}
+.dashboard-nav-small {
+  display: none;
+}
+.dashboard-nav nav {
+  display: grid;
+  gap: 4px;
+}
+.dashboard-nav a,
+.dashboard-nav summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 13px;
+  color: #624b50;
+  font-weight: 500;
+  border-radius: 10px;
+}
+.dashboard-nav a[aria-current],
+.dashboard-nav a:hover {
+  color: var(--wine);
+  background: #f8e5e4;
+}
+.dashboard-nav a[aria-current] {
+  font-weight: 650;
+}
+.dashboard-nav svg,
+.dashboard-card svg {
+  flex-shrink: 0;
+}
+.dashboard-content {
+  min-width: 0;
+  display: grid;
+  gap: 22px;
+}
+.dashboard-toolbar,
+.dashboard-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.dashboard-toolbar h2,
+.dashboard-heading,
+.dashboard-panel h2 {
+  font-size: clamp(28px, 2.5vw, 36px);
+  font-weight: 600;
+}
+.dashboard-switch,
+.dashboard-example,
+.dashboard-back {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  width: fit-content;
+}
+.dashboard-switch,
+.dashboard-example {
+  border: 1px solid #cda9ab;
+  border-radius: 10px;
+  padding: 8px 16px;
+  background: #fffdfb;
+}
+.dashboard-switch:hover,
+.dashboard-example:hover {
+  background: #fae9e8;
+}
+.dashboard-cover {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: clamp(24px, 3vw, 42px);
+  border-radius: 20px;
+  background:
+    linear-gradient(95deg, #2a0f1bdf, #3b152b96),
+    url(/home/mandap.webp) center 48% / cover;
+  color: white;
+}
+.dashboard-cover .ws-kicker,
+.dashboard-details,
+.dashboard-details span {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dashboard-cover .ws-kicker {
+  color: #ffe6bb;
+}
+.dashboard-cover h1 {
+  font-size: clamp(38px, 4vw, 60px);
+  margin: 10px 0;
+}
+.dashboard-cover p {
+  color: white;
+}
+.dashboard-couple {
+  font: 500 24px/1.2 var(--serif);
+  margin-bottom: 14px;
+}
+.dashboard-details {
+  column-gap: 20px;
+}
+.dashboard-user {
+  margin-top: 12px;
+  font-size: 13px;
+}
+.dashboard-cover > strong {
+  flex-shrink: 0;
+  background: #fff7f1;
+  border-radius: 26px;
+  padding: 10px 18px;
+  color: #762c43;
+  text-align: center;
+  max-width: 32%;
+}
+.dashboard-stats,
+.dashboard-more,
+.dashboard-schedule {
+  display: grid;
+  gap: 15px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.dashboard-more {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.dashboard-schedule {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.dashboard-card,
+.dashboard-panel,
+.dashboard-content .ws-partner {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #fffdfb;
+  box-shadow: 0 8px 24px #52203106;
+  padding: 22px;
+}
+.dashboard-content .ws-partner {
+  margin: 0;
+  max-width: none;
+  padding: clamp(22px, 3vw, 34px);
+}
+.dashboard-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  font-weight: 400;
+  color: #695357;
+}
+.dashboard-card:hover {
+  border-color: #b97787;
+  background: white;
+}
+.dashboard-card-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  color: var(--wine);
+  font-weight: 650;
+  font-size: 15px;
+}
+.dashboard-card-title svg:last-child {
+  margin-left: auto;
+}
+.dashboard-card strong,
+.dashboard-sample-total strong {
+  color: #302327;
+  font: 600 32px/1.1 var(--serif);
+}
+.dashboard-coming {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #72402e;
+  background: #faece0;
+  border-radius: 20px;
+  padding: 3px 10px;
+}
+.dashboard-panel h2 {
+  margin: 8px 0;
+}
+.dashboard-panel ul {
+  margin-top: 12px;
+}
+.dashboard-panel li {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px 14px;
+}
+.dashboard-panel li span {
+  color: #695357;
+}
+.dashboard-panel progress {
+  display: block;
+  width: 100%;
+  accent-color: var(--wine);
+  margin: 12px 0;
+}
+.dashboard-example {
+  margin-top: 22px;
+}
+.dashboard-sample-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  color: #695357;
+}
+@media (max-width: 1190px) {
+  .dashboard-stats,
+  .dashboard-more {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 900px) {
+  .workspace main.planning-dashboard {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding-top: 18px;
+    width: min(92%, 760px);
+  }
+  .dashboard-nav {
+    position: static;
+  }
+  .dashboard-nav-wide {
+    display: none;
+  }
+  .dashboard-nav-small {
+    display: block;
+    border-radius: 12px;
+    background: #fffdfb;
+    border: 1px solid var(--line);
+  }
+  .dashboard-nav-small summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--wine);
+  }
+  .dashboard-nav-small summary span {
+    margin-left: auto;
+    font-size: 13px;
+  }
+  .dashboard-nav nav {
+    padding: 0 8px 8px;
+  }
+  .dashboard-content {
+    gap: 16px;
+  }
+}
+@media (max-width: 640px) {
+  .dashboard-cover {
+    flex-direction: column;
+    align-items: flex-start;
+    background-image:
+      linear-gradient(#2a0f1bcb, #2a0f1bbe), url(/home/mandap-mobile.webp);
+    padding: 23px;
+  }
+  .dashboard-cover > strong {
+    max-width: 100%;
+  }
+  .dashboard-card {
+    padding: 15px;
+    font-size: 13px;
+  }
+  .dashboard-card-title {
+    gap: 6px;
+    font-size: 14px;
+  }
+  .dashboard-card-title svg:last-child {
+    display: none;
+  }
+  .dashboard-stats,
+  .dashboard-more {
+    gap: 10px;
+  }
+  .dashboard-schedule,
+  .dashboard-more {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dashboard-toolbar h2 {
+    font-size: 24px;
+  }
+  .dashboard-switch {
+    font-size: 13px;
+    padding: 8px 11px;
+  }
+  .dashboard-card strong {
+    font-size: 27px;
+  }
+  .dashboard-panel li {
+    flex-direction: column;
+  }
+}

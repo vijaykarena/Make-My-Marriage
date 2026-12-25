@@ -1,7 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition, type FormEvent } from "react";
+import {
+  useEffect,
+  useState,
+  useTransition,
+  type FormEvent,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 import { initials } from "../utils";
 
 type Invitation = {
@@ -11,13 +18,13 @@ type Invitation = {
   emailState: string;
   linkVersion: number;
 };
-type Props = {
-  accountId: string;
-  weddingId: string;
+export type PartnerAccess = {
   admins: { id: string; name: string }[];
   invitation: Invitation | null;
   emailEnabled: boolean;
 };
+type Share = { id: string; link: string; version: number } | null;
+type Identity = { accountId: string; weddingId: string };
 type Action = "create" | "resend" | "copy-link" | "revoke";
 const dateFormat = new Intl.DateTimeFormat("en-IN", {
   day: "numeric",
@@ -47,12 +54,32 @@ const actionErrors: Record<string, string> = {
 };
 
 export function PartnerSection({
+  access,
+  ...identity
+}: Identity & { access: PartnerAccess | null }) {
+  // Keep the link in memory across dashboard tabs, even when the controls are hidden.
+  const [share, setShare] = useState<Share>(null);
+  if (!access) return null;
+  return (
+    <PartnerControls
+      {...identity}
+      {...access}
+      share={share}
+      setShare={setShare}
+    />
+  );
+}
+
+function PartnerControls({
   accountId,
   weddingId,
   admins,
   invitation,
   emailEnabled,
-}: Props) {
+  share,
+  setShare,
+}: Identity &
+  PartnerAccess & { share: Share; setShare: Dispatch<SetStateAction<Share>> }) {
   const router = useRouter();
   const [refreshing, startRefresh] = useTransition();
   const [working, setWorking] = useState(false);
@@ -64,11 +91,6 @@ export function PartnerSection({
     confirmation?.id === invitation?.id ? confirmation?.action : null;
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [share, setShare] = useState<{
-    id: string;
-    link: string;
-    version: number;
-  } | null>(null);
   const queued =
     invitation?.emailState === "QUEUED" || invitation?.emailState === "SENDING";
   const [resends, setResends] = useState(0);

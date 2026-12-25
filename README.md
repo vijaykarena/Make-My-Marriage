@@ -29,6 +29,8 @@ Registration, resend and password recovery require email configuration. The serv
 
 Sign in and choose **Create Our Wedding**. The form submits a confirmed date in India time. Creation saves the wedding and the first administrator together. Returning members land on `/dashboard`. Set `MAX_ACTIVE_WEDDINGS` only if a deployment needs a capacity limit.
 
+Use **View sample wedding** on the dashboard to explore a read-only example. **Back to my wedding** returns to your workspace. Planned areas show **Coming soon** in the live view. Partner invitations are available in the dashboard overview and under **Family & team**.
+
 Wedding administrators can manage partner invitations from the dashboard. When Brevo is enabled, the dashboard sends invitation email. When email is disabled, it creates a link for manual sharing. Partners sign in with the verified invited email, choose **Accept invitation**, and land on the shared dashboard as equal administrators. Review the [invitation API contract](docs/API_DESIGN.md) for API usage.
 
 ## Checks
