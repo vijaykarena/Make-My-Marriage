@@ -1,18 +1,13 @@
 import { after } from "next/server";
 import { mailEnabled } from "@/integrations/brevo";
 import { limited } from "@/modules/auth/db";
-import { readInput, weddingRequest } from "../http";
+import { checkId, readInput, weddingRequest } from "../http";
 import { WeddingError } from "../service";
 import { copyLinkInput, createInvitationInput, resendInput } from "./schema";
 import { issuePartnerLink, revokePartnerInvitation } from "./service";
 import { dispatchInvitation, partnerLink } from "./email";
 
 type Params = { weddingId: string; invitationId?: string };
-export function checkId(value?: string) {
-  if (!value || !/^[a-f0-9]{24}$/.test(value))
-    throw new WeddingError(400, "INVALID_ID");
-  return value;
-}
 
 export function parseAction(
   action: "create" | "resend" | "copy",

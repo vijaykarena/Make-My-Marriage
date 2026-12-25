@@ -2,6 +2,14 @@ import { currentUser } from "@/modules/auth/session";
 import { WeddingError } from "./service";
 
 type Actor = NonNullable<Awaited<ReturnType<typeof currentUser>>>;
+export function checkId(value?: string) {
+  if (!value || !/^[a-f0-9]{24}$/.test(value))
+    throw new WeddingError(400, "INVALID_ID");
+  return value;
+}
+export class WeddingAccepted {
+  constructor(readonly resourceId: string) {}
+}
 export class WeddingPage {
   constructor(
     readonly data: unknown[],
@@ -25,6 +33,14 @@ export async function weddingRequest(
     const user = await currentUser();
     if (!user) throw new WeddingError(401, "UNAUTHENTICATED");
     const data = await run(user);
+    if (data instanceof WeddingAccepted)
+      return Response.json(
+        {
+          data: { state: "DELETING", resourceId: data.resourceId },
+          meta: { requestId },
+        },
+        { status: 202, headers },
+      );
     if (status === 204) return new Response(null, { status, headers });
     if (data instanceof WeddingPage)
       return Response.json(
@@ -44,7 +60,7 @@ export async function weddingRequest(
         error instanceof Error ? error.name : "Unknown",
       );
     return Response.json(
-      { error: { code: failure.message, requestId } },
+      { error: { code: failure.message, requestId, details: failure.details } },
       { status: failure.status, headers },
     );
   }

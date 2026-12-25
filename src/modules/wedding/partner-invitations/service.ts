@@ -8,11 +8,17 @@ import {
   InvitationReceipt,
   type InvitationRecord,
 } from "@/models/workspace-invitation";
-import { User, limited } from "@/modules/auth/db";
-import { findWorkspace, publicWedding, WeddingError } from "../service";
+import { limited } from "@/modules/auth/db";
+import { publicWedding, WeddingError } from "../service";
+import {
+  verifiedUser,
+  lockWedding,
+  requireMember,
+  type Actor,
+} from "../guards";
+export { requireMember } from "../guards";
 import { invitationToken, revokeInput } from "./schema";
 
-type Actor = { id: string; version: number };
 const week = 7 * 24 * 60 * 60 * 1000;
 const open = { purpose: "PARTNER", consumedAt: null, revokedAt: null } as const;
 
@@ -55,37 +61,6 @@ export function summary(
   };
 }
 
-function sessionFilter(actor: Actor) {
-  return {
-    _id: actor.id,
-    status: "ACTIVE",
-    verifiedAt: { $ne: null },
-    sessionVersion: actor.version,
-  } as const;
-}
-
-async function verifiedUser(actor: Actor, session: ClientSession) {
-  const user = await User.findOneAndUpdate(
-    sessionFilter(actor),
-    { $inc: { writeFence: 1 } },
-    { session, timestamps: false },
-  );
-  if (!user) throw new WeddingError(401, "UNAUTHENTICATED");
-  return user;
-}
-
-// Every partner mutation writes the same wedding, so competing requests
-// recheck their conditions after the winning transaction commits.
-async function lockWedding(weddingId: string, session: ClientSession) {
-  const wedding = await Wedding.findOneAndUpdate(
-    { _id: weddingId, status: "ACTIVE", expiresAt: { $gt: new Date() } },
-    { $inc: { writeFence: 1 } },
-    { session, timestamps: false },
-  );
-  if (!wedding) throw new WeddingError(410, "WORKSPACE_UNAVAILABLE");
-  return wedding;
-}
-
 async function adminWrite<T>(
   actor: Actor,
   weddingId: string,
@@ -104,15 +79,6 @@ async function adminWrite<T>(
     const wedding = await lockWedding(weddingId, session);
     return run(session, user.emailNormalized, wedding.expiresAt);
   });
-}
-
-export async function requireMember(actor: Actor, weddingId: string) {
-  await connect();
-  if (!(await User.exists(sessionFilter(actor))))
-    throw new WeddingError(401, "UNAUTHENTICATED");
-  const workspace = await findWorkspace(actor.id, weddingId);
-  if (!workspace) throw new WeddingError(404, "NOT_FOUND");
-  return workspace.role;
 }
 
 export async function latestPartnerInvitation(actor: Actor, weddingId: string) {

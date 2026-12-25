@@ -11,6 +11,7 @@ export class WeddingError extends Error {
   constructor(
     public status: number,
     code: string,
+    public details?: { newExpiresAt: Date },
   ) {
     super(code);
   }

@@ -4,6 +4,14 @@ Signed-in couples can create a private wedding and return to its overview. The h
 
 ## Milestones
 
+### 2026-12-25 · Milestone 4.1 — Wedding events and calendar (complete)
+
+- Wedding members can add, edit, reschedule, cancel and delete ceremonies. Events include venue details, a map link, dress code and notes. The timeline and monthly calendar use India time and show status filters. Cancelled ceremonies remain available under Cancelled.
+- The dashboard shows the active event count, next ceremony and Add event. The overview and Events refresh on focus and every 30 seconds while visible. Revision checks protect open edits from concurrent changes.
+- Each event creates an album. Deletion from the dashboard keeps it as a custom album. The final non-cancelled end time sets expiry seven days later. A missing end time uses the end of the local day. With no active events the primary date applies.
+- Immediate expiry requires confirmation and marks the wedding for deletion. Background cleanup, photo uploads, guest RSVPs and public schedules are pending.
+- A two-partner browser test verifies a rescheduled ceremony on the dashboard, timeline and calendar, followed by cancellation and deletion. Local integration tests cover concurrent creation, stale edits and expiry rollback.
+
 ### 2026-12-25 · Milestone 3.3 — Shared dashboard and feature previews (complete)
 
 - The dashboard shows the couple’s details, countdown and partner access. Administrators can manage partner invitations from the overview or Family & team.

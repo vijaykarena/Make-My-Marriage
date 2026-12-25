@@ -6,7 +6,7 @@ import { User } from "@/modules/auth/db";
 import { WeddingPage, weddingRequest } from "../http";
 import { WeddingError } from "../service";
 import { requireMember, summary } from "./service";
-import { checkId } from "./handlers";
+import { checkId } from "../http";
 
 const paging = {
   limit: z

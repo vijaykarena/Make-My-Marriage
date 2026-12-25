@@ -8,6 +8,9 @@ import {
   Menu,
 } from "lucide-react";
 import { features } from "./features";
+import type { Ceremony } from "../events/schema";
+import { timing } from "../events/time";
+import { displayDate } from "../wedding/utils";
 import {
   PartnerSection,
   type PartnerAccess,
@@ -21,6 +24,9 @@ type Props = {
   accountId: string;
   weddingId: string;
   partner: PartnerAccess | null;
+  events: Ceremony[];
+  liveSchedule: ReactNode;
+  refresh: ReactNode;
 };
 
 function dashboardHref(sample: boolean, section?: string) {
@@ -114,6 +120,46 @@ function FeatureCard({
   );
 }
 
+function EventCard({ events }: { events: Ceremony[] }) {
+  const count = events.filter((event) => !event.cancelledAt).length;
+  const next = events.find((event) => event.status === "UPCOMING");
+  const ongoing = events.find((event) => event.status === "ONGOING");
+  return (
+    <section className="dashboard-card event-card">
+      <Link
+        className="dashboard-card-title"
+        href={dashboardHref(false, "events")}
+      >
+        <CalendarDays size={20} />
+        Events
+        <ArrowRight size={16} />
+      </Link>
+      <strong>
+        {count} {count === 1 ? "event" : "events"}
+      </strong>
+      {next ? (
+        <span>
+          Next · {next.name}
+          <br />
+          {displayDate(next.localDate)}
+          <br />
+          {timing(next)}
+        </span>
+      ) : ongoing ? (
+        <span>
+          Ongoing · {ongoing.name}
+          <br />
+          {timing(ongoing)}
+        </span>
+      ) : (
+        <span>{count ? "No upcoming events" : "Plan your first ceremony"}</span>
+      )}
+      <Link className="event-add" href="/dashboard?section=events&add=1">
+        Add event
+      </Link>
+    </section>
+  );
+}
 function SampleRows({
   feature,
   overview = false,
@@ -161,12 +207,16 @@ export function PlanningDashboard({
   accountId,
   weddingId,
   partner,
+  events,
+  liveSchedule,
+  refresh,
 }: Props) {
   const active = features.find((feature) => feature.id === section);
   const showPartner = !sample && (!active || active.id === "team");
   return (
     <main className="planning-dashboard">
       <Navigation sample={sample} active={active} />
+      {refresh}
       <div className="dashboard-content">
         <div className="dashboard-toolbar">
           <h2>{sample ? "Sample dashboard" : "Your dashboard"}</h2>
@@ -180,9 +230,19 @@ export function PlanningDashboard({
         {sample ? <SampleCover /> : summary}
         {!active && (
           <div className="dashboard-stats">
-            {features.slice(0, 4).map((feature) => (
-              <FeatureCard key={feature.id} feature={feature} sample={sample} />
-            ))}
+            {features
+              .slice(0, 4)
+              .map((feature) =>
+                !sample && feature.id === "events" ? (
+                  <EventCard key={feature.id} events={events} />
+                ) : (
+                  <FeatureCard
+                    key={feature.id}
+                    feature={feature}
+                    sample={sample}
+                  />
+                ),
+              )}
           </div>
         )}
         <PartnerSection
@@ -201,18 +261,20 @@ export function PlanningDashboard({
                 <SampleRows feature={active} />
               </>
             ) : (
-              <section className="dashboard-panel">
-                <span className="dashboard-coming">Coming soon</span>
-                <h2>{active.name}</h2>
-                <p>{active.description}</p>
-                <Link
-                  className="dashboard-example"
-                  href={dashboardHref(true, active.id)}
-                >
-                  View sample {active.name.toLowerCase()}{" "}
-                  <ArrowRight size={16} />
-                </Link>
-              </section>
+              (liveSchedule ?? (
+                <section className="dashboard-panel">
+                  <span className="dashboard-coming">Coming soon</span>
+                  <h2>{active.name}</h2>
+                  <p>{active.description}</p>
+                  <Link
+                    className="dashboard-example"
+                    href={dashboardHref(true, active.id)}
+                  >
+                    View sample {active.name.toLowerCase()}{" "}
+                    <ArrowRight size={16} />
+                  </Link>
+                </section>
+              ))
             )}
             <Link className="dashboard-back" href={dashboardHref(sample)}>
               Back to overview

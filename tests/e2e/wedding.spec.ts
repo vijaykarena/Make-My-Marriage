@@ -450,7 +450,9 @@ test("dashboard keeps sample planning details separate from the shared wedding",
   const nav = page.getByRole("navigation", { name: "Wedding planning" });
   await nav.getByRole("link", { name: "Events" }).click();
   await expect(page.getByRole("heading", { name: "Events" })).toBeVisible();
-  await expect(page.getByText("Coming soon")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Add event", exact: true }),
+  ).toBeVisible();
   await page.getByRole("link", { name: "View sample events" }).click();
   await expect(
     page.getByText("Sample wedding · 28 December 2026"),
@@ -480,6 +482,109 @@ test("dashboard keeps sample planning details separate from the shared wedding",
   ).toBe(true);
 });
 
+test("both partners see a rescheduled ceremony on the dashboard, timeline and calendar", async ({
+  page,
+  browser,
+}) => {
+  const other = await browser.newContext({
+    baseURL: process.env.WEDDING_TEST_URL,
+    extraHTTPHeaders: { "x-test-client-ip": "192.0.2.2" },
+  });
+  try {
+    const partner = await other.newPage();
+    await login(page, "priya");
+    await login(partner, "dev");
+    await page.getByRole("link", { name: "Add event" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Ceremony type").selectOption("HALDI");
+    await dialog.getByLabel("Start time (IST)").fill("10:00");
+    await dialog.getByLabel("Venue name").fill("Garden");
+    await dialog.getByLabel("Venue address").fill("Surat");
+    await dialog.getByRole("button", { name: "Create event" }).click();
+    await expect(page.getByText("10:00 AM IST")).toBeVisible();
+    await partner.reload();
+    await expect(partner.getByText("Next · Haldi")).toContainText(
+      "10:00 AM IST",
+    );
+    await page.getByRole("button", { name: "View details" }).click();
+    await dialog.getByRole("button", { name: "Edit event" }).click();
+    await dialog.getByLabel("End date").clear();
+    await dialog.getByLabel("Event date").fill("2099-02-13");
+    await expect(dialog.getByLabel("End date")).toHaveValue("2099-02-13");
+    await dialog.getByLabel("Start time (IST)").fill("12:30");
+    await dialog.getByLabel("Notes (optional)").fill("Meet by the gate");
+    await dialog.getByRole("button", { name: "Save changes" }).click();
+    await dialog.getByRole("button", { name: "Go back" }).click();
+    await expect(dialog.getByLabel("Event date")).toHaveValue("2099-02-13");
+    await expect(dialog.getByLabel("Start time (IST)")).toHaveValue("12:30");
+    await expect(dialog.getByLabel("Notes (optional)")).toHaveValue(
+      "Meet by the gate",
+    );
+    await dialog.getByRole("button", { name: "Save changes" }).click();
+    await dialog.getByRole("button", { name: "Confirm reschedule" }).click();
+    await expect(page.getByText("12:30 PM IST")).toBeVisible();
+    await partner.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(partner.getByText("Next · Haldi")).toContainText(
+      "12:30 PM IST",
+    );
+    await partner
+      .getByRole("navigation", { name: "Wedding planning" })
+      .getByRole("link", { name: "Events" })
+      .click();
+    await expect(partner.getByText("12:30 PM IST")).toBeVisible();
+    await partner
+      .getByRole("button", { name: "Calendar", exact: true })
+      .click();
+    await partner
+      .getByRole("button", { name: "13 February 2099, 1 events" })
+      .click();
+    await expect(partner.getByText("12:30 PM IST")).toBeVisible();
+    await partner.setViewportSize({ width: 375, height: 812 });
+    expect(
+      await partner.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await partner.getByRole("button", { name: "View details" }).click();
+    const details = partner.getByRole("dialog");
+    await details.getByRole("button", { name: "Cancel event" }).click();
+    await details.getByRole("button", { name: "Confirm cancellation" }).click();
+    await expect(partner.getByText("12:30 PM IST")).toHaveCount(0);
+    await partner
+      .getByRole("button", { name: "Cancelled", exact: true })
+      .click();
+    await partner.getByRole("button", { name: "View details" }).click();
+    await details.getByRole("button", { name: "Delete event" }).click();
+    await details.getByRole("button", { name: "Confirm deletion" }).click();
+    await expect(partner.getByRole("dialog")).toHaveCount(0);
+    await expect(partner.getByText("12:30 PM IST")).toHaveCount(0);
+  } finally {
+    await other.close();
+  }
+});
+test("going back from the expiry warning restores a new event draft", async ({
+  page,
+}) => {
+  await login(page, "priya");
+  await page.getByRole("link", { name: "Add event" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Ceremony type").selectOption("CUSTOM");
+  await dialog.getByLabel("Event name").fill("Family dinner");
+  await dialog.getByLabel("Event date").fill("2000-01-01");
+  await dialog.getByLabel("Start time (IST)").fill("19:30");
+  await dialog.getByLabel("Venue name").fill("Garden");
+  await dialog.getByLabel("Venue address").fill("Surat");
+  await dialog.getByRole("button", { name: "Create event" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("lose access");
+  await dialog.getByRole("button", { name: "Go back" }).click();
+  await expect(dialog.getByLabel("Event name")).toHaveValue("Family dinner");
+  await expect(dialog.getByLabel("Event date")).toHaveValue("2000-01-01");
+  await expect(dialog.getByLabel("Start time (IST)")).toHaveValue("19:30");
+  await expect(dialog.getByLabel("Venue name")).toHaveValue("Garden");
+  await expect(
+    dialog.getByRole("button", { name: "Create event" }),
+  ).toBeVisible();
+});
 test("both partners see equal administrator roles", async ({ page }) => {
   await login(page, "priya");
   const card = page.getByRole("region", { name: "Wedding administrators" });

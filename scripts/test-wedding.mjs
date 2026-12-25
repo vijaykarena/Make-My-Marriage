@@ -137,6 +137,7 @@ try {
         "tests/integration/partner-invitations.test.ts",
         "tests/integration/partner-api.test.ts",
         "tests/integration/registration.test.ts",
+        "tests/integration/events.test.ts",
       ],
       {
         env: { ...env, TRUSTED_CLIENT_IP_HEADER: "", INVITATION_TEST_DB: name },
@@ -151,10 +152,15 @@ try {
       .collection("weddings")
       .insertOne({
         title: "Dev and Priya’s wedding",
+        createdBy: users.insertedIds[people.indexOf("priya")],
+        creationKey: "shared-wedding",
+        creationDigest: "shared-wedding",
         bride: { name: "Priya" },
         groom: { name: "Dev" },
         city: "Surat",
         primaryDate: "2099-02-12",
+        lifecycleVersion: 0,
+        finalEventEndAt: new Date("2099-02-12T18:29:59.999Z"),
         status: "ACTIVE",
         expiresAt: new Date("2099-02-20"),
       });
