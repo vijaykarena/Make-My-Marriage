@@ -108,7 +108,7 @@ export type Ceremony = EventInput & {
   updatedAt: string;
 };
 export type Preview = {
-  affectedCounts: { tasks: number };
+  affectedCounts: { tasks: number; expenses: number };
   revision: number;
   lifecycleVersion: number;
   newExpiresAt: string;

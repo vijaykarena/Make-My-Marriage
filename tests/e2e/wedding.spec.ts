@@ -627,12 +627,34 @@ test("partners share task claims, subtasks and dashboard progress", async ({
     await partner.setViewportSize({ width: 375, height: 812 });
     await partner.getByRole("button", { name: /Confirm décor/ }).click();
     const details = partner.getByRole("dialog");
+    const newSubtask = details.getByLabel("New subtask");
+    await newSubtask.fill("Check venue");
+    await details.getByRole("button", { name: "Add subtask" }).click();
+    const titles = details.getByLabel("Subtask title");
+    await expect(titles).toHaveCount(2);
+    await expect(newSubtask).toHaveValue("");
+    await titles.first().fill("Call florist about roses");
+    await newSubtask.fill("Draft for later");
     await details
       .getByRole("checkbox", { name: "Complete Call florist" })
       .click();
     await expect(
       details.getByRole("checkbox", { name: "Complete Call florist" }),
     ).toBeChecked();
+    await expect(titles.first()).toHaveValue("Call florist about roses");
+    await titles.last().fill("  Check venue lighting  ");
+    await details
+      .getByRole("button", { name: "Save", exact: true })
+      .last()
+      .click();
+    await expect(titles.last()).toHaveValue("Check venue lighting");
+    await expect(titles.first()).toHaveValue("Call florist about roses");
+    await expect(newSubtask).toHaveValue("Draft for later");
+    const second = details.getByRole("checkbox", {
+      name: "Complete Check venue lighting",
+    });
+    await second.click();
+    await expect(second).toBeChecked();
     expect(
       await partner.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -662,6 +684,141 @@ test("partners share task claims, subtasks and dashboard progress", async ({
   } finally {
     await other.close();
   }
+});
+test("partners share expenses, payments and dashboard totals", async ({
+  page,
+  browser,
+}) => {
+  const other = await browser.newContext({
+    baseURL: process.env.WEDDING_TEST_URL,
+    extraHTTPHeaders: { "x-test-client-ip": "192.0.2.4" },
+  });
+  try {
+    const partner = await other.newPage();
+    await login(page, "priya");
+    await login(partner, "dev");
+    await page.getByRole("link", { name: "Add expense" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Expense title").fill("Venue booking");
+    await dialog.getByLabel("Amount (₹)").fill("80000");
+    await dialog.getByLabel("Category").fill("Venue");
+    await dialog.getByLabel("New vendor name").fill("Lotus Hall");
+    await dialog.getByRole("button", { name: "Add vendor" }).click();
+    await expect(
+      dialog
+        .getByRole("combobox", { name: "Vendor", exact: true })
+        .locator("option:checked"),
+    ).toHaveText("Lotus Hall");
+    await dialog.getByRole("button", { name: "Create expense" }).click();
+    const expense = page.getByRole("button", { name: /Venue booking/ });
+    await expect(expense).toContainText("₹80,000");
+    for (const amount of ["20000", "30000"]) {
+      await expense.click();
+      await dialog.getByRole("button", { name: "Add payment" }).click();
+      await dialog.getByLabel("Amount (₹)").fill(amount);
+      await dialog.getByRole("button", { name: "Record payment" }).click();
+      await expect(dialog).toHaveCount(0);
+      await expect(expense).toContainText(
+        amount === "20000" ? "₹60,000" : "₹30,000",
+      );
+    }
+    await partner.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(partner.getByText(/₹50,000 paid/)).toContainText(
+      "₹30,000 outstanding",
+    );
+    await partner
+      .getByRole("navigation", { name: "Wedding planning" })
+      .getByRole("link", { name: "Expenses" })
+      .click();
+    await partner.getByLabel("Payment status").selectOption("PARTIAL");
+    await partner.getByRole("button", { name: "Apply filters" }).click();
+    await expect(partner).toHaveURL(/paymentStatus=PARTIAL/);
+    await partner
+      .getByText("Breakdown by category, ceremony or vendor")
+      .click();
+    await partner.getByLabel("Breakdown").selectOption("byVendor");
+    await expect(
+      partner.getByRole("group").getByText("Lotus Hall"),
+    ).toBeVisible();
+    await partner.setViewportSize({ width: 375, height: 812 });
+    expect(
+      await partner.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await partner.getByRole("button", { name: /Venue booking/ }).click();
+    const detail = partner.getByRole("dialog");
+    await detail.getByRole("button", { name: "Edit payment" }).last().click();
+    await detail.getByLabel("Amount (₹)").fill("25000.50");
+    await detail.getByRole("button", { name: "Save payment" }).click();
+    await expect(
+      partner.getByRole("button", { name: /Venue booking/ }),
+    ).toContainText("₹34,999.5");
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(expense).toContainText("₹45,000.5");
+  } finally {
+    await other.close();
+  }
+});
+test("editing an expense preserves its deadline unless the due date changes", async ({
+  page,
+}) => {
+  await login(page, "priya");
+  const { data: me } = await (
+    await page.request.get("/api/v1/users/me")
+  ).json();
+  const url = "/api/v1/weddings/" + me.membership.weddingId + "/expenses";
+  const created = await page.request.post(url, {
+    headers: {
+      origin: process.env.WEDDING_TEST_URL!,
+      "X-Expected-Account-Id": me.id,
+      "Idempotency-Key": crypto.randomUUID(),
+    },
+    data: {
+      title: "Florist",
+      category: "Décor",
+      amountPaise: 10000,
+      expenseDate: "2099-02-01",
+      dueAt: "2099-02-12T10:00:00+05:30",
+    },
+  });
+  expect(created.status()).toBe(201);
+  await page.goto("/dashboard?section=expenses");
+  const dialog = page.getByRole("dialog");
+  const due = dialog.getByLabel("Due date");
+  async function edit(title: string) {
+    await page.getByRole("button", { name: new RegExp(title) }).click();
+    await dialog.getByRole("button", { name: "Edit expense" }).click();
+  }
+  async function save() {
+    const response = page.waitForResponse(
+      (res) => res.request().method() === "PATCH" && res.url().includes(url),
+    );
+    await dialog.getByRole("button", { name: "Save changes" }).click();
+    const saved = await response;
+    expect(saved.status()).toBe(200);
+    return {
+      body: saved.request().postDataJSON(),
+      data: (await saved.json()).data,
+    };
+  }
+  await edit("Florist");
+  await expect(due).toHaveValue("2099-02-12");
+  await dialog.getByLabel("Expense title").fill("Flower delivery");
+  const renamed = await save();
+  expect(renamed.body).not.toHaveProperty("dueAt");
+  expect(renamed.data.dueAt).toBe("2099-02-12T04:30:00.000Z");
+  await page.reload();
+  await edit("Flower delivery");
+  await due.fill("2099-02-13");
+  expect((await save()).data.dueAt).toBe("2099-02-13T18:29:59.999Z");
+  await page.reload();
+  await edit("Flower delivery");
+  await expect(due).toHaveValue("2099-02-13");
+  await due.clear();
+  const cleared = await save();
+  expect(cleared.body.dueAt).toBeNull();
+  expect(cleared.data).not.toHaveProperty("dueAt");
 });
 test("both partners see equal administrator roles", async ({ page }) => {
   await login(page, "priya");

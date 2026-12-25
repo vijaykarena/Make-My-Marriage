@@ -1,4 +1,5 @@
 import { createHmac } from "node:crypto";
+import { cell, csvResponse } from "../wedding/csv";
 import { z } from "zod";
 import { Task } from "@/models/task";
 import { limited } from "@/modules/auth/db";
@@ -211,10 +212,6 @@ export function listTasks(req: Request, context: Context) {
     });
   });
 }
-function cell(value: string) {
-  const safe = /^[\s]*[=+\-@]|^[\t\r\n]/.test(value) ? "'" + value : value;
-  return '"' + safe.replaceAll('"', '""') + '"';
-}
 function csvRow(task: TaskView) {
   return [
     task.title,
@@ -233,18 +230,10 @@ function csvRow(task: TaskView) {
 export function exportTasks(req: Request, context: Context) {
   return weddingRequest(async (actor) => {
     const { tasks } = await query(req, context, actor, true);
-    const csv = [
+    if (tasks.length > 3000) throw new WeddingError(413, "EXPORT_TOO_LARGE");
+    return csvResponse("tasks", [
       "Title,Description,Status,Priority,Owner,Due (UTC),Event ID,Completed (UTC),Subtasks",
       ...tasks.map(csvRow),
-    ].join("\r\n");
-    if (tasks.length > 3000 || Buffer.byteLength(csv) > 4000000)
-      throw new WeddingError(413, "EXPORT_TOO_LARGE");
-    return new Response(csv, {
-      headers: {
-        "Content-Type": "text/csv; charset=utf-8",
-        "Content-Disposition": 'attachment; filename="wedding-tasks.csv"',
-        "Cache-Control": "private, no-store",
-      },
-    });
+    ]);
   });
 }

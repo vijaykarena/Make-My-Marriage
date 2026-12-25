@@ -2,6 +2,7 @@ import { createHmac } from "node:crypto";
 import { z } from "zod";
 import { WeddingEvent } from "@/models/event";
 import { Task } from "@/models/task";
+import { Expense } from "@/models/expense";
 import {
   checkId,
   readInput,
@@ -14,6 +15,9 @@ import { instant, types, statuses, mutations, type Mutation } from "./schema";
 import { ceremony, getEvent, mutate, preview } from "./service";
 
 type Context = { params: Promise<{ weddingId: string; eventId?: string }> };
+// The text fields allow 5,028 characters. JSON escapes can use six bytes each.
+const eventDetailsLimit = 32 * 1024;
+
 function write(action: Mutation["action"]) {
   return (req: Request, context: Context) =>
     weddingRequest(
@@ -26,6 +30,9 @@ function write(action: Mutation["action"]) {
         const { body, key } = await readInput(
           req,
           action === "create" || action === "delete",
+          action === "create" || action === "edit"
+            ? eventDetailsLimit
+            : undefined,
         );
         const parsed = mutations[action].safeParse(body);
         if (!parsed.success) throw new WeddingError(422, "INVALID_INPUT");
@@ -80,7 +87,10 @@ export function relationships(req: Request, context: Context) {
         eventId: row._id,
       }),
       guestUnits: 0,
-      expenses: 0,
+      expenses: await Expense.countDocuments({
+        weddingId: row.weddingId,
+        eventId: row._id,
+      }),
       vendors: 0,
       attendance: {
         eventId: String(row._id),

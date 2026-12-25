@@ -128,6 +128,7 @@ export function TaskDialog({
         task ? "Task updated." : "Task created.",
         keepOpen ? data : undefined,
       );
+      return true;
     } catch {
       setError(
         "Couldn’t reach the server. Check your connection and try again.",
@@ -140,7 +141,7 @@ export function TaskDialog({
     void send("/" + name, "POST", name === "claim" ? {} : rev);
   }
   function subtask(id: string, method: string, body: object) {
-    void send(
+    return send(
       "/subtasks" + (id ? "/" + id : ""),
       method,
       { ...rev, ...body },
@@ -260,13 +261,16 @@ export function TaskDialog({
             <h3>Subtasks</h3>
             {task.subtasks.map((item) => (
               <form
-                key={item.id + ":" + task.revision}
+                key={item.id}
                 className="task-subtask"
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault();
-                  subtask(item.id, "PATCH", {
-                    title: new FormData(e.currentTarget).get("title"),
-                  });
+                  const input = e.currentTarget.elements.namedItem(
+                    "title",
+                  ) as HTMLInputElement;
+                  const title = input.value.trim();
+                  if (await subtask(item.id, "PATCH", { title }))
+                    input.value = title;
                 }}
               >
                 <input
@@ -298,13 +302,16 @@ export function TaskDialog({
             ))}
             {task.subtasks.length < 50 && (
               <form
-                key={task.revision}
                 className="task-row"
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault();
-                  subtask("", "POST", {
-                    title: new FormData(e.currentTarget).get("title"),
-                  });
+                  const form = e.currentTarget;
+                  if (
+                    await subtask("", "POST", {
+                      title: new FormData(form).get("title"),
+                    })
+                  )
+                    form.reset();
                 }}
               >
                 <input

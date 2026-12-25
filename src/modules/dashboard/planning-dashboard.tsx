@@ -5,10 +5,12 @@ import {
   CalendarDays,
   LayoutDashboard,
   ListChecks,
+  Wallet,
   MapPin,
   Menu,
 } from "lucide-react";
 import { features } from "./features";
+import { money, type Totals } from "../expenses/money";
 import type { Ceremony } from "../events/schema";
 import { timing } from "../events/time";
 import { displayDate } from "../wedding/utils";
@@ -27,6 +29,7 @@ type Props = {
   partner: PartnerAccess | null;
   events: Ceremony[];
   taskCounts: { total: number; completed: number; overdue: number };
+  expenseTotals: Totals;
   liveSection: ReactNode;
   refresh: ReactNode;
 };
@@ -187,6 +190,29 @@ function TaskCard({ counts }: { counts: Props["taskCounts"] }) {
     </section>
   );
 }
+function ExpenseCard({ totals }: { totals: Totals }) {
+  return (
+    <section className="dashboard-card expense-summary">
+      <Link
+        className="dashboard-card-title"
+        href={dashboardHref(false, "expenses")}
+      >
+        <Wallet size={20} />
+        Expenses
+        <ArrowRight size={16} />
+      </Link>
+      <strong>{money(totals.amountPaise)}</strong>
+      <span>
+        {money(totals.paidPaise)} paid
+        <br />
+        {money(totals.outstandingPaise)} outstanding
+      </span>
+      <Link className="expense-add" href="/dashboard?section=expenses&add=1">
+        Add expense
+      </Link>
+    </section>
+  );
+}
 function SampleRows({
   feature,
   overview = false,
@@ -236,6 +262,7 @@ export function PlanningDashboard({
   partner,
   events,
   taskCounts,
+  expenseTotals,
   liveSection,
   refresh,
 }: Props) {
@@ -265,6 +292,8 @@ export function PlanningDashboard({
                   <EventCard key={feature.id} events={events} />
                 ) : !sample && feature.id === "tasks" ? (
                   <TaskCard key={feature.id} counts={taskCounts} />
+                ) : !sample && feature.id === "expenses" ? (
+                  <ExpenseCard key={feature.id} totals={expenseTotals} />
                 ) : (
                   <FeatureCard
                     key={feature.id}

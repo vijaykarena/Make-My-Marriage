@@ -9,9 +9,14 @@ import {
   it,
   vi,
 } from "vitest";
-import { GET as listEvents } from "@/app/api/v1/weddings/[weddingId]/events/route";
+import {
+  GET as listEvents,
+  POST as createEvent,
+} from "@/app/api/v1/weddings/[weddingId]/events/route";
+import { PATCH as editEvent } from "@/app/api/v1/weddings/[weddingId]/events/[eventId]/route";
 import { connect } from "@/lib/db";
 import { Album, WeddingEvent } from "@/models/event";
+import { Expense } from "@/models/expense";
 import { Membership } from "@/models/membership";
 import { Wedding } from "@/models/wedding";
 import { User } from "@/modules/auth/db";
@@ -19,6 +24,7 @@ import { mutate, preview, schedule } from "@/modules/events/service";
 import { weddingDates } from "@/modules/wedding/utils";
 import { WeddingAccepted } from "@/modules/wedding/http";
 import { changeTask, taskBoard } from "@/modules/tasks/service";
+import { changeExpense, getExpense } from "@/modules/expenses/service";
 
 const { INVITATION_TEST_DB, MONGODB_DB_NAME, MONGODB_URI } = process.env;
 const actor = { id: "", version: 0 };
@@ -86,6 +92,54 @@ describe.skipIf(!INVITATION_TEST_DB)(
       await mongoose.disconnect();
       process.env.MONGODB_DB_NAME = MONGODB_DB_NAME;
     });
+    it("accepts full ceremony details on create and edit within the byte limit", async () => {
+      function request(method: string, body: string) {
+        return new Request(process.env.APP_BASE_URL + "/events", {
+          method,
+          headers: {
+            origin: process.env.APP_BASE_URL!,
+            "Content-Type": "application/json",
+            "Idempotency-Key": randomUUID(),
+            "X-Expected-Account-Id": actor.id,
+          },
+          body,
+        });
+      }
+      const details = {
+        ...input,
+        name: "क".repeat(160),
+        venueName: "म".repeat(160),
+        dressCode: "र".repeat(160),
+        address: "प".repeat(500),
+        description: "व".repeat(2000),
+        mapsUrl: "https://example.test/".padEnd(2048, "a"),
+      };
+      const body = JSON.stringify(details);
+      expect(Buffer.byteLength(body)).toBeGreaterThan(8192);
+      const context = { params: Promise.resolve({ weddingId }) };
+      const created = await createEvent(request("POST", body), context);
+      expect(created.status).toBe(201);
+      const { data } = await created.json();
+      const edit = { params: Promise.resolve({ weddingId, eventId: data.id }) };
+      const updated = JSON.stringify({
+        ...details,
+        description: "न".repeat(2000),
+        expectedRevision: 0,
+        expectedLifecycleVersion: 1,
+      }).replace(
+        /[^\x00-\x7f]|[a-z]/g,
+        (char) => "\\u" + char.charCodeAt(0).toString(16).padStart(4, "0"),
+      );
+      const result = await editEvent(request("PATCH", updated), edit);
+      expect(result.status).toBe(200);
+      expect((await result.json()).data.description).toBe("न".repeat(2000));
+      const oversized = await createEvent(
+        request("POST", body.padEnd(32 * 1024 + 1)),
+        context,
+      );
+      expect(oversized.status).toBe(413);
+      expect((await oversized.json()).error.code).toBe("TOO_LARGE");
+    });
     it("paginates across 1970 and rejects a tampered negative timestamp", async () => {
       const earlier = {
         ...input,
@@ -131,6 +185,43 @@ describe.skipIf(!INVITATION_TEST_DB)(
       const [first, second] = await Promise.all([create(), create()]);
       expect(second).toEqual(first);
       const [event] = await schedule(weddingId);
+      await changeExpense(
+        actor,
+        weddingId,
+        "",
+        {
+          action: "create",
+          body: {
+            title: "Décor",
+            category: "Venue",
+            eventId: event.id,
+            amountPaise: 80000,
+            expenseDate: event.localDate,
+          },
+        },
+        randomUUID(),
+      );
+      const linked = await Expense.findOne({
+        weddingId,
+        eventId: event.id,
+      }).orFail();
+      const expenseId = String(linked._id);
+      await changeExpense(
+        actor,
+        weddingId,
+        expenseId,
+        {
+          action: "addPayment",
+          body: {
+            expectedRevision: 0,
+            amountPaise: 5000,
+            payerName: "Host",
+            method: "CASH",
+            paymentDate: event.localDate,
+          },
+        },
+        randomUUID(),
+      );
       await changeTask(
         actor,
         weddingId,
@@ -201,7 +292,7 @@ describe.skipIf(!INVITATION_TEST_DB)(
         albumAction: "KEEP_AS_CUSTOM" as const,
       };
       expect(await preview(actor, weddingId, event.id)).toMatchObject({
-        affectedCounts: { tasks: 1 },
+        affectedCounts: { tasks: 1, expenses: 1 },
         wouldExpireNow: true,
         newExpiresAt: weddingDates(primaryDate).expiresAt,
       });
@@ -219,6 +310,9 @@ describe.skipIf(!INVITATION_TEST_DB)(
         { eventId: event.id, revision: 0 },
       ]);
       expect((await Album.findById(event.albumId))?.kind).toBe("EVENT");
+      expect((await getExpense(weddingId, expenseId)).eventId?.toString()).toBe(
+        event.id,
+      );
       expect(
         await mutate(
           actor,
@@ -230,6 +324,10 @@ describe.skipIf(!INVITATION_TEST_DB)(
       ).toBeInstanceOf(WeddingAccepted);
       expect((await Wedding.findById(weddingId))?.status).toBe("DELETING");
       expect((await Album.findById(event.albumId))?.kind).toBe("CUSTOM");
+      const kept = await getExpense(weddingId, expenseId);
+      expect(kept.eventId).toBeUndefined();
+      expect(kept.paidPaise).toBe(5000);
+      expect(kept.revision).toBe(2);
       expect(await taskBoard(weddingId)).toMatchObject([
         { title: "Confirm décor", eventId: undefined, revision: 1 },
       ]);

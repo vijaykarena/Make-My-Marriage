@@ -4,6 +4,13 @@ Signed-in couples can create a private wedding and return to its overview. The h
 
 ## Milestones
 
+### 2026-12-25 · Milestone 4.3 — Expense tracker (complete)
+
+- Members can record agreed INR costs, custom categories, due dates, notes and receipt references. They can link a ceremony and add or select a manual vendor. Deleting a ceremony keeps its expenses and payments.
+- Members can record, correct or remove advances and installments. Amounts use integer paise. The server recalculates balances, rejects overpayments and prevents stale edits and duplicate payment retries.
+- The dashboard shows total, paid and outstanding amounts. Expenses supports search, filters, sorting, category, ceremony and vendor summaries, and filtered CSV downloads. Each payment has one row with repeated expense totals. Unpaid expenses have one row with blank payment fields.
+- Receipt file uploads depend on the private media service. Full vendor management is planned for Milestone 4.4.
+
 ### 2026-12-25 · Milestone 4.2 — Shared tasks and wedding checklist (complete)
 
 - Wedding members can create, edit and delete tasks with priority, an optional ceremony, an India-time deadline and up to 50 subtasks. Deleting a ceremony keeps its tasks and clears their event links.

@@ -8,6 +8,7 @@ import {
   type EventRecord,
 } from "@/models/event";
 import { Task } from "@/models/task";
+import { Expense } from "@/models/expense";
 import { Wedding } from "@/models/wedding";
 import { lockMember, requireMember, type Actor } from "../wedding/guards";
 import { WeddingError } from "../wedding/service";
@@ -135,7 +136,9 @@ export async function preview(
           session,
         ),
         guestUnits: 0,
-        expenses: 0,
+        expenses: await Expense.countDocuments({ weddingId, eventId }).session(
+          session,
+        ),
         vendors: 0,
         photos: 0,
         albums: 1,
@@ -195,6 +198,15 @@ export async function mutate(
     };
     if (request.action === "delete") {
       await Task.updateMany(
+        { weddingId, eventId },
+        {
+          $unset: { eventId: 1 },
+          $inc: { revision: 1 },
+          $set: { updatedBy: actor.id },
+        },
+        { session },
+      );
+      await Expense.updateMany(
         { weddingId, eventId },
         {
           $unset: { eventId: 1 },
