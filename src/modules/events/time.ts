@@ -9,7 +9,7 @@ const clock = new Intl.DateTimeFormat("en-IN", {
 export function time(instant: string) {
   return clock.format(new Date(instant)).toUpperCase();
 }
-export function timing(event: Ceremony) {
+export function timing(event: Pick<Ceremony, "startAt" | "endAt">) {
   return (
     time(event.startAt) +
     (event.endAt ? " – " + time(event.endAt) : "") +

@@ -24,15 +24,24 @@ export async function weddingRequest(
   run: (actor: Actor) => Promise<unknown>,
   status = 200,
 ) {
+  return privateRequest(async () => {
+    const user = await currentUser();
+    if (!user) throw new WeddingError(401, "UNAUTHENTICATED");
+    return run(user);
+  }, status);
+}
+
+export async function privateRequest(
+  run: () => Promise<unknown>,
+  status = 200,
+) {
   const requestId = crypto.randomUUID();
   const headers = {
     "Cache-Control": "private, no-store",
     "X-Request-Id": requestId,
   };
   try {
-    const user = await currentUser();
-    if (!user) throw new WeddingError(401, "UNAUTHENTICATED");
-    const data = await run(user);
+    const data = await run();
     if (data instanceof Response) {
       data.headers.set("X-Request-Id", requestId);
       return data;

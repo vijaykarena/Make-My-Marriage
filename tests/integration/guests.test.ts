@@ -1,6 +1,15 @@
 import { randomUUID } from "node:crypto";
 import mongoose from "mongoose";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  guestView,
+  manage,
+  readGuest,
+  submitGuest,
+} from "@/modules/invitations/service";
+import { hash } from "@/modules/invitations/links";
+import { dispatch } from "@/modules/invitations/email";
+import { POST as bulkSend } from "@/app/api/v1/weddings/[weddingId]/invitations/bulk-send/route";
 import { connect } from "@/lib/db";
 import { User } from "@/modules/auth/db";
 import { Wedding } from "@/models/wedding";
@@ -26,6 +35,7 @@ const context = (guestId?: string) => ({
   params: Promise.resolve({ weddingId, guestId }),
 });
 vi.mock("@/modules/auth/session", () => ({ currentUser: async () => actor }));
+vi.mock("next/server", () => ({ after: vi.fn() }));
 const url = process.env.APP_BASE_URL + "/guests";
 function request(data: object, key = randomUUID(), method = "POST") {
   const headers: Record<string, string> = {
@@ -242,6 +252,224 @@ describe.skipIf(!INVITATION_TEST_DB)(
         context(),
       );
       expect((await next.json()).data[0].id).not.toBe(firstPage.data[0].id);
+    });
+    it("limits a guest to their own ceremonies, locks responses and preserves host corrections", async () => {
+      const guest = await Guest.findOne({ weddingId, name: "Mehta" }).orFail();
+      const id = String(guest.invitationId);
+      const copy = () => manage(actor, weddingId, id, "copy-link", null, "");
+      const issued = await copy();
+      if (!("link" in issued) || !issued.link)
+        throw Error("Missing invitation link");
+      expect(await copy()).toEqual(issued);
+      const token = hash(
+        new URLSearchParams(new URL(issued.link).hash.slice(1)).get("token")!,
+      );
+      const { pair, wedding } = await readGuest(token);
+      const data = await guestView(pair, wedding);
+      expect(data.events).toHaveLength(2);
+      expect(data).not.toHaveProperty("email");
+      expect(data).not.toHaveProperty("notes");
+      const input = {
+        expectedInvitationRevision: data.invitationRevision,
+        confirmed: true as const,
+        answers: [
+          {
+            eventId: eventIds[0],
+            decision: "ATTENDING" as const,
+            attendeeCount: 3,
+          },
+          {
+            eventId: eventIds[1],
+            decision: "DECLINED" as const,
+            attendeeCount: 0,
+          },
+        ],
+      };
+      await expect(
+        submitGuest(token, { ...input, answers: input.answers.slice(0, 1) }),
+      ).rejects.toMatchObject({ message: "INVALID_ANSWERS" });
+      await expect(
+        submitGuest(token, {
+          ...input,
+          answers: [
+            { ...input.answers[0], attendeeCount: 5 },
+            input.answers[1],
+          ],
+        }),
+      ).rejects.toMatchObject({ message: "INVALID_ANSWERS" });
+      const submitted = await submitGuest(token, input);
+      expect(submitted.canSubmit).toBe(false);
+      await expect(
+        submitGuest(token, {
+          ...input,
+          answers: [
+            { ...input.answers[0], attendeeCount: 2 },
+            input.answers[1],
+          ],
+        }),
+      ).rejects.toMatchObject({ message: "RSVP_ALREADY_SUBMITTED" });
+      await manage(
+        actor,
+        weddingId,
+        id,
+        "correct-rsvp",
+        {
+          expectedInvitationRevision: submitted.invitationRevision,
+          reason: "Phone call",
+          answers: [{ ...input.answers[0], attendeeCount: 2 }],
+        },
+        randomUUID(),
+      );
+      const replay = await submitGuest(token, input);
+      expect(replay.answers[0].attendeeCount).toBe(2);
+      expect(
+        (await readGuest(token)).pair.invitation.lastCorrectedBy?.toString(),
+      ).toBe(actor.id);
+      await manage(
+        actor,
+        weddingId,
+        id,
+        "rotate",
+        { confirm: true },
+        randomUUID(),
+      );
+      await expect(readGuest(token)).rejects.toMatchObject({ status: 410 });
+      await manage(
+        actor,
+        weddingId,
+        id,
+        "revoke",
+        { confirm: true },
+        randomUUID(),
+      );
+      await expect(copy()).rejects.toMatchObject({ status: 410 });
+      const restored = await manage(
+        actor,
+        weddingId,
+        id,
+        "restore",
+        { confirm: true },
+        randomUUID(),
+      );
+      expect(restored).toMatchObject({
+        invitation: { rsvpState: "SUBMITTED" },
+      });
+    });
+    it("sends one email per intent and keeps the link after provider rejection", async () => {
+      const guest = await Guest.findOne({ weddingId, name: "Patel" }).orFail();
+      const id = String(guest.invitationId);
+      await Guest.updateOne(
+        { _id: guest._id },
+        { email: "patel@example.test" },
+      );
+      const key = randomUUID();
+      const queued = await manage(actor, weddingId, id, "send", null, key);
+      if (!("version" in queued) || queued.version === undefined)
+        throw Error("Missing delivery version");
+      const mock = vi
+        .fn()
+        .mockResolvedValue(new Response(null, { status: 400 }));
+      vi.stubGlobal("fetch", mock);
+      vi.stubEnv("EMAIL_ENABLED", "true");
+      vi.stubEnv("BREVO_API_KEY", "test-only");
+      vi.stubEnv("BREVO_SENDER_EMAIL", "sender@example.test");
+      vi.stubEnv("APP_BASE_URL", "https://example.test");
+      try {
+        await dispatch(id, queued.version, false);
+        await dispatch(id, queued.version, false);
+        expect(mock).toHaveBeenCalledTimes(1);
+        expect((await GuestInvitation.findById(id))?.emailState).toBe("FAILED");
+        const issued = await manage(
+          actor,
+          weddingId,
+          id,
+          "copy-link",
+          null,
+          "",
+        );
+        if (!("link" in issued) || !issued.link)
+          throw Error("Missing invitation link");
+        expect(JSON.parse(mock.mock.calls[0][1].body).textContent).toContain(
+          issued.link,
+        );
+        const token = hash(
+          new URLSearchParams(new URL(issued.link).hash.slice(1)).get("token")!,
+        );
+        const { pair, wedding } = await readGuest(token);
+        const data = await guestView(pair, wedding);
+        expect(data.events.map((event) => event.id)).toEqual([eventIds[0]]);
+        expect(data).not.toHaveProperty("email");
+        await manage(
+          actor,
+          weddingId,
+          id,
+          "deadline",
+          {
+            expectedInvitationRevision: data.invitationRevision,
+            rsvpDeadlineAt: "2000-02-12T10:00:00Z",
+          },
+          "",
+        );
+        const input = {
+          confirmed: true as const,
+          expectedInvitationRevision: data.invitationRevision,
+          answers: [
+            {
+              eventId: eventIds[0],
+              decision: "ATTENDING" as const,
+              attendeeCount: 1,
+            },
+          ],
+        };
+        await expect(submitGuest(token, input)).rejects.toMatchObject({
+          message: "INVITATION_CHANGED",
+        });
+        await expect(
+          submitGuest(token, {
+            ...input,
+            expectedInvitationRevision: data.invitationRevision + 1,
+          }),
+        ).rejects.toMatchObject({ message: "DEADLINE_PASSED" });
+      } finally {
+        vi.unstubAllGlobals();
+        vi.unstubAllEnvs();
+      }
+    });
+    it("binds the entire ordered bulk email request before queuing any items", async () => {
+      const rows = await Guest.find({
+        weddingId,
+        name: { $in: ["Patel", "Shah, family"] },
+      }).sort({ name: 1 });
+      const ids = rows.map((row) => String(row.invitationId));
+      await Guest.updateOne(
+        { _id: rows[1]._id },
+        { email: "shah@example.test" },
+      );
+      const key = randomUUID();
+      const send = (ids: string[], mode = "SEND") =>
+        bulkSend(request({ ids, mode }, key), context());
+      vi.stubEnv("EMAIL_ENABLED", "true");
+      vi.stubEnv("BREVO_API_KEY", "test-only");
+      vi.stubEnv("BREVO_SENDER_EMAIL", "sender@example.test");
+      vi.stubEnv("APP_BASE_URL", "https://example.test");
+      try {
+        expect((await send(ids)).status).toBe(202);
+        const before = await GuestInvitation.find({ _id: { $in: ids } }).lean();
+        expect(before.every((row) => row.emailState === "QUEUED")).toBe(true);
+        expect((await send(ids)).status).toBe(202);
+        for (const result of [
+          await send([...ids].reverse()),
+          await send(ids, "REMIND"),
+        ]) {
+          expect(result.status).toBe(409);
+          expect((await result.json()).error.code).toBe("IDEMPOTENCY_CONFLICT");
+        }
+        expect(
+          await GuestInvitation.find({ _id: { $in: ids } }).lean(),
+        ).toEqual(before);
+      } finally {
+        vi.unstubAllEnvs();
+      }
     });
     it("detaches cancelled ceremonies and removes guest and invitation together on bulk delete", async () => {
       await mutate(

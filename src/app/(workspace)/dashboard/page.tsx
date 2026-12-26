@@ -7,6 +7,9 @@ import "./events.css";
 import "./tasks.css";
 import "./expenses.css";
 import "./guests.css";
+import "@/app/guest-invitation/invitation.css";
+import { Invitations } from "@/modules/invitations/board";
+import { mailEnabled } from "@/integrations/brevo";
 import { GuestBoard } from "@/modules/guests/board";
 import { guestPage, overview as guestOverview } from "@/modules/guests/queries";
 import { ExpenseBoard } from "@/modules/expenses/board";
@@ -54,8 +57,10 @@ export default async function Dashboard({
     live && section === "expenses" ? expensePage(weddingId, query) : null,
     live && !section
       ? guestOverview(weddingId)
-      : { invitationUnits: 0, invitedMembers: 0 },
-    live && section === "guests" ? guestPage(weddingId, query) : null,
+      : { invitationUnits: 0, invitedMembers: 0, submittedUnits: 0 },
+    live && (section === "guests" || section === "invitations")
+      ? guestPage(weddingId, query)
+      : null,
   ]);
   return (
     <WorkspaceSession accountId={accountId}>
@@ -106,6 +111,14 @@ export default async function Dashboard({
                 add={add === "1"}
                 {...expenses}
               />
+            ) : guests && section === "invitations" ? (
+              <Invitations
+                key={weddingId}
+                weddingId={weddingId}
+                accountId={accountId}
+                mail={mailEnabled()}
+                {...guests}
+              />
             ) : guests ? (
               <GuestBoard
                 key={weddingId}
@@ -122,6 +135,7 @@ export default async function Dashboard({
               section === "events" ||
               section === "tasks" ||
               section === "guests" ||
+              section === "invitations" ||
               section === "expenses") ? (
               <DashboardRefresh />
             ) : null

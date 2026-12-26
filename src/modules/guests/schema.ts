@@ -103,6 +103,7 @@ export const filters = z.strictObject({
   category: text(80).optional(),
   eventId: id.optional(),
   rsvpState: z.enum(["PENDING", "SUBMITTED"]).optional(),
+  revoked: z.enum(["true", "false"]).optional(),
   emailState: z
     .enum([
       "NOT_SENT",

@@ -45,6 +45,8 @@ function Counts({ summary, events }: Pick<Props, "summary" | "events">) {
                 {item.invitedUnits}{" "}
                 {item.invitedUnits === 1 ? "entry" : "entries"} ·{" "}
                 {item.invitedMembers} invited
+                {item.attendingMembers > 0 &&
+                  " · " + item.attendingMembers + " attending"}
               </span>
             </div>
           );

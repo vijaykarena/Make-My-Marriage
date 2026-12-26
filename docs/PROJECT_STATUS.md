@@ -4,12 +4,19 @@ Signed-in couples can create a private wedding and return to its overview. The h
 
 ## Milestones
 
+### 2026-12-26 · Milestone 4.5 — Digital invitations and RSVP (complete)
+
+- Wedding members can preview, copy, replace, revoke and restore a private link for each guest or household. Guest links work without an account and display only the selected ceremonies. The browser exchanges the link for a separate signed guest cookie scoped to the guest API.
+- Guests review and confirm one response per invited ceremony with a headcount up to the household size. Members can set a deadline, record phone responses and correct responses with a reason. Responses stay locked across link changes.
+- The dashboard shows group responses and attendance by ceremony. Email invitations and reminders support individual and bulk sends through Brevo. Provider acceptance is distinct from delivery. Live delivery and recovery after interrupted email sends remain pending.
+- Local tests cover invitation privacy, deadline checks, one-time responses, correction retries and revocation. The browser test verifies the signed-out guest flow and updated headcounts on the dashboard.
+
 ### 2026-12-25 · Milestone 4.4 — Guest management (complete)
 
 - Members can add, edit and remove individuals or families, including households without email. Each entry has a headcount, side, optional contact details, category and notes, and one or more invited ceremonies. Cancelling or deleting a ceremony preserves the guest and removes that selection.
 - The dashboard counts invited people and invitation groups. Guests shows counts by side and ceremony, search, sorting, filters and bulk removal. A family invited to multiple ceremonies counts once in the wedding total.
 - CSV import previews errors and potential duplicates before saving. Members can download a template, copy ceremony IDs and export the filtered list. Imports accept up to 1,000 rows and 1 MB, saved in batches of up to 50.
-- Each guest has a private invitation record. Shareable links, email delivery and RSVP submissions are planned for 4.5. Vendor management has moved to v2.
+- Each guest has a private invitation record. Vendor management has moved to v2.
 
 ### 2026-12-25 · Milestone 4.3 — Expense tracker (complete)
 

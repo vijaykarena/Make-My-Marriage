@@ -43,6 +43,69 @@ async function waitForLink(path: string, index = 0) {
   return link;
 }
 
+test("the first guest email exposes link controls after the dialog closes", async ({
+  page,
+}) => {
+  test.setTimeout(360000);
+  await page.goto("/sign-in");
+  await page.getByLabel("Email address").fill("priya@example.test");
+  await page
+    .getByLabel("Password", { exact: true })
+    .fill(process.env.WEDDING_TEST_PASSWORD!);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Dev and Priya’s wedding" }),
+  ).toBeVisible({ timeout: 120000 });
+  const { data: me } = await (
+    await page.request.get("/api/v1/users/me")
+  ).json();
+  const url = "/api/v1/weddings/" + me.membership.weddingId;
+  const post = (path: string, data: object) =>
+    page.request.post(url + path, {
+      headers: {
+        origin: process.env.WEDDING_TEST_URL!,
+        "X-Expected-Account-Id": me.id,
+        "Idempotency-Key": crypto.randomUUID(),
+      },
+      data,
+    });
+  const event = await post("/events", {
+    name: "Reception",
+    type: "RECEPTION",
+    localDate: "2099-02-14",
+    startAt: "2099-02-14T19:00:00+05:30",
+    venueName: "Garden",
+    address: "Surat",
+    expectedLifecycleVersion: 0,
+  });
+  expect(event.status()).toBe(201);
+  const guest = await post("/guests", {
+    name: "Anaya",
+    kind: "INDIVIDUAL",
+    email: "anaya@example.test",
+    invitedCount: 1,
+    eventIds: [(await event.json()).data.id],
+  });
+  expect(guest.status()).toBe(201);
+  await page.goto("/dashboard?section=invitations");
+  const entry = page.getByRole("button", { name: /Anaya/ });
+  const dialog = page.getByRole("dialog");
+  await entry.click();
+  await dialog.getByRole("button", { name: "Send email" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(entry).toContainText(/Email (queued|sending|accepted)/);
+  await entry.click();
+  await expect(
+    dialog.getByRole("button", { name: "Replace link" }),
+  ).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "Revoke link" }),
+  ).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "Resend email" }),
+  ).toBeVisible();
+});
+
 test("invites by email, verifies a new account, and joins the same dashboard", async ({
   page,
   browser,

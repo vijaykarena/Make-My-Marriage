@@ -21,6 +21,7 @@ Set these server-only values in the ignored `.env.local` file. Start from [the t
 - Set `BREVO_API_KEY` and `BREVO_SENDER_EMAIL` using a verified Brevo sender. Set `EMAIL_ENABLED=true` when ready to send real mail.
 - Set `APP_BASE_URL` and `NEXTAUTH_URL` to the same origin. Use http://localhost:3000 in development and HTTPS in production. Development links must be opened on the same machine.
 - Generate separate random values for `AUTH_SECRET` and `RATE_LIMIT_HMAC_SECRET`. Keep credentials out of Git and chat.
+- For guest invitations, set `INVITATION_ENCRYPTION_KEY` to a separate random 32-byte key encoded in Base64 and `INVITATION_KEY_VERSION` to a label such as `v1`. Keep the same values across instances and restarts so members can recover existing links.
 - On self-hosted production deployments, set `TRUSTED_CLIENT_IP_HEADER` to the header your trusted reverse proxy overwrites with a single client IP, such as `X-Real-IP` from `proxy_set_header X-Real-IP $remote_addr;` in NGINX. Keep the app server reachable only through that proxy. Missing or invalid client IPs cause rate-limited auth and invitation preview requests to fail. Vercel uses its managed `x-vercel-forwarded-for` header. Local development uses a shared bucket when no header is configured.
 
 Registration, resend and password recovery require email configuration. The server stores a job in Atlas and attempts delivery through Brevo after returning an accepted response. The response does not guarantee delivery. Verification links expire after 24 hours and password reset links after 30 minutes. Production quota handling and recovery of interrupted jobs remain pending.
@@ -42,7 +43,7 @@ Wedding administrators can manage partner invitations from the dashboard. When B
 
 Run `npm test` for Vitest and `npm run test:e2e` for Playwright navigation checks. Use Playwright Chromium or set `CHROME_CHANNEL=chrome`. Tests simulate the email API and do not send mail.
 
-Run `npm run test:invitations` for partner invitation service, route and registration queue tests. They use a temporary local MongoDB replica set and simulated email outcomes. Only `mongod` on PATH is required in addition to project dependencies.
+Run `npm run test:invitations` for integration tests including partner and guest invitations, RSVP, planning records and registration. They use a temporary local MongoDB replica set and simulated email outcomes. Only `mongod` on PATH is required in addition to project dependencies.
 
 Run `npm run test:invitation-email` to exercise invitation delivery, resend, registration, verification in another tab and acceptance in the same browser flow. It uses `mongod` and Playwright Chromium or `CHROME_CHANNEL=chrome`. The runner captures outbound Brevo messages in a temporary local mailbox with synthetic recipients.
 

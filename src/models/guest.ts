@@ -53,6 +53,15 @@ const invitation = new Schema(
       default: "PENDING",
     },
     emailState: { type: String, default: "NOT_SENT" },
+    emailVersion: { type: Number, default: 0 },
+    lastEmailAt: Date,
+    tokenHash: { type: String, select: false },
+    tokenCiphertext: { type: String, select: false },
+    tokenVersion: { type: Number, default: 0 },
+    rsvpDeadlineAt: Date,
+    submissionDigest: { type: String, select: false },
+    lastCorrectedAt: Date,
+    lastCorrectedBy: Schema.Types.ObjectId,
     revokedAt: { type: Date, default: null },
     submittedAt: { type: Date, default: null },
     responses: {
@@ -61,7 +70,15 @@ const invitation = new Schema(
           {
             eventId: id,
             attendeeCount: { type: Number, required: true },
-            decision: { type: String, required: true },
+            decision: {
+              type: String,
+              required: true,
+              enum: ["ATTENDING", "DECLINED"],
+            },
+            source: { type: String, enum: ["GUEST", "MEMBER"], required: true },
+            recordedAt: { type: Date, required: true },
+            recordedBy: Schema.Types.ObjectId,
+            correctionReason: String,
             inactiveAt: Date,
           },
           { _id: false },
@@ -73,6 +90,11 @@ const invitation = new Schema(
   { timestamps: true },
 );
 invitation.index({ weddingId: 1, guestId: 1 }, { unique: true });
+invitation.index(
+  { tokenHash: 1 },
+  { unique: true, partialFilterExpression: { tokenHash: { $type: "string" } } },
+);
+invitation.index({ weddingId: 1, invitedEventIds: 1 });
 export type GuestInvitationRecord = InferSchemaType<typeof invitation>;
 export const GuestInvitation =
   (mongoose.models.GuestInvitation as Model<GuestInvitationRecord>) ||
@@ -83,7 +105,20 @@ const receipt = new Schema({
   guestId: id,
   weddingId: id,
   expiresAt: { type: Date, expires: 0 },
+  tokenVersion: Number,
+  emailVersion: Number,
 });
 export const GuestReceipt =
   (mongoose.models.GuestReceipt as Model<InferSchemaType<typeof receipt>>) ||
   mongoose.model("GuestReceipt", receipt);
+
+const batchReceipt = new Schema({
+  _id: String,
+  digest: { type: String, required: true },
+  weddingId: id,
+  expiresAt: { type: Date, required: true, expires: 0 },
+});
+export const GuestBatchReceipt =
+  (mongoose.models.GuestBatchReceipt as Model<
+    InferSchemaType<typeof batchReceipt>
+  >) || mongoose.model("GuestBatchReceipt", batchReceipt);

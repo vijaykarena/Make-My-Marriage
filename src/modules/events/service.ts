@@ -9,7 +9,7 @@ import {
 } from "@/models/event";
 import { Task } from "@/models/task";
 import { Expense } from "@/models/expense";
-import { Guest } from "@/models/guest";
+import { Guest, GuestInvitation } from "@/models/guest";
 import { detachEvent } from "../guests/service";
 import { Wedding } from "@/models/wedding";
 import { lockMember, requireMember, type Actor } from "../wedding/guards";
@@ -255,6 +255,12 @@ export async function mutate(
           );
       }
       await row.save({ session });
+      if (action === "edit")
+        await GuestInvitation.updateMany(
+          { weddingId, invitedEventIds: row._id },
+          { $inc: { invitationRevision: 1 } },
+          { session },
+        );
     }
     const updated = await dates(weddingId, wedding.primaryDate, session);
     const immediate = updated.expiresAt.getTime() <= Date.now();

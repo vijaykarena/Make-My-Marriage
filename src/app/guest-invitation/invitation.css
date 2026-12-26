@@ -1,0 +1,133 @@
+.rsvp-page {
+  background: #fbf4eb;
+  min-height: 100dvh;
+  padding: clamp(16px, 5vw, 64px);
+  font:
+    16px/1.6 var(--inter),
+    sans-serif;
+  color: #432b35;
+  --wine: #8c354e;
+}
+.rsvp-paper {
+  max-width: 670px;
+  margin: auto;
+  padding: clamp(20px, 5vw, 46px);
+  background: #fffdf9;
+  border-radius: 20px;
+  border: 1px solid #e9d7d2;
+  box-shadow: 0 14px 40px #5f17210c;
+  overflow-wrap: anywhere;
+  display: grid;
+  gap: 16px;
+}
+.rsvp-brand {
+  text-align: center;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  color: var(--wine);
+}
+.rsvp-paper h1,
+.rsvp-paper h2,
+.rsvp-paper h3,
+.invitation-dialog h3,
+.rsvp-form legend {
+  font:
+    600 26px/1.2 var(--cormorant),
+    serif;
+  color: var(--wine);
+}
+.rsvp-paper h1,
+.rsvp-paper h2 {
+  text-align: center;
+}
+.rsvp-paper h1 {
+  font-size: clamp(32px, 5vw, 46px);
+}
+.rsvp-paper h2 {
+  font-size: 34px;
+}
+.rsvp-event {
+  padding: 16px 0;
+  border-top: 1px solid #e9d7d2;
+  display: grid;
+  gap: 6px;
+}
+.rsvp-event p {
+  white-space: pre-wrap;
+}
+.rsvp-paper a {
+  color: var(--wine);
+  text-decoration: underline;
+}
+.rsvp-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.rsvp-paper button,
+.invitation-dialog .rsvp-actions button {
+  padding: 10px 16px;
+  border: 1px solid #cda9ab;
+  border-radius: 10px;
+  font-weight: 550;
+  cursor: pointer;
+  min-height: 44px;
+  color: var(--wine);
+}
+.rsvp-paper button:hover {
+  background: #f9e6e4;
+}
+.rsvp-paper .rsvp-primary,
+.invitation-dialog .rsvp-primary {
+  background: var(--wine);
+  color: white;
+}
+.rsvp-paper button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.rsvp-form,
+.rsvp-review,
+.rsvp-form fieldset,
+.invitation-dialog .rsvp-form fieldset {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.rsvp-form fieldset {
+  padding: 14px;
+  border: 1px solid #e9d7d2;
+  border-radius: 12px;
+}
+.rsvp-form legend {
+  padding: 0 6px;
+}
+.rsvp-form label,
+.invitation-dialog .rsvp-form label {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.rsvp-form input[type="radio"] {
+  accent-color: var(--wine);
+  height: 19px;
+  width: 19px;
+  min-height: 0;
+}
+.rsvp-form input[type="number"] {
+  border: 1px solid #cda9ab;
+  max-width: 90px;
+  padding: 8px;
+  border-radius: 8px;
+}
+.rsvp-paper [role="alert"] {
+  color: var(--wine);
+  font-weight: 600;
+}
+.rsvp-paper [role="status"] {
+  padding: 14px;
+  border-radius: 10px;
+  background: #f1f7ed;
+  color: #325829;
+}

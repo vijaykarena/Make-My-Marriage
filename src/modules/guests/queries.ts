@@ -23,7 +23,8 @@ export function parseFilters(params: URLSearchParams, exporting = false) {
   return parsed.data;
 }
 async function conditions(weddingId: string, filter: Filters) {
-  const { q, kind, side, category, eventId, rsvpState, emailState } = filter;
+  const { q, kind, side, category, eventId, rsvpState, emailState, revoked } =
+    filter;
   const match: object[] = [{ weddingId }];
   if (kind) match.push({ kind });
   if (side) match.push({ side });
@@ -39,11 +40,12 @@ async function conditions(weddingId: string, filter: Filters) {
     if (digits) search.push({ phoneNormalized: { $regex: digits } });
     match.push({ $or: search });
   }
-  if (rsvpState || emailState) {
+  if (rsvpState || emailState || revoked) {
     const ids = await GuestInvitation.distinct("guestId", {
       weddingId,
       ...(rsvpState && { rsvpState }),
       ...(emailState && { emailState }),
+      ...(revoked && { revokedAt: revoked === "true" ? { $ne: null } : null }),
     });
     match.push({ _id: { $in: ids } });
   }
@@ -97,13 +99,15 @@ export async function list(
     guestId: { $in: selected.map((row) => row._id) },
   }).lean();
   const byId = new Map(invitations.map((item) => [String(item.guestId), item]));
-  const data = selected.map((row) => {
+  const pairs = selected.map((row) => {
     const invitation = byId.get(String(row._id));
     if (!invitation) throw new WeddingError(409, "GUEST_CHANGED");
-    return view(row, invitation);
+    return { guest: row, invitation };
   });
+  const data = pairs.map(({ guest, invitation }) => view(guest, invitation));
   return {
     data,
+    pairs,
     page: {
       limit,
       hasMore,
@@ -129,7 +133,11 @@ function count(rows: { invitedCount: number }[]) {
 }
 export async function overview(weddingId: string) {
   const rows = await Guest.find({ weddingId }).select("invitedCount").lean();
-  return count(rows);
+  const submittedUnits = await GuestInvitation.countDocuments({
+    weddingId,
+    rsvpState: "SUBMITTED",
+  });
+  return { ...count(rows), submittedUnits };
 }
 export async function summary(
   weddingId: string,

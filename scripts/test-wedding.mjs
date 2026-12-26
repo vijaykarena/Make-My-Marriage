@@ -1,6 +1,6 @@
 // Isolated test server for the production build. No credentials from .env.local are needed.
 import { spawn } from "node:child_process";
-import { randomUUID } from "node:crypto";
+import { randomUUID, randomBytes } from "node:crypto";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -116,6 +116,8 @@ try {
     MONGODB_URI: uri + "/?replicaSet=" + replica,
     MONGODB_DB_NAME: name,
     AUTH_SECRET: randomUUID(),
+    INVITATION_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
+    INVITATION_KEY_VERSION: "test",
     RATE_LIMIT_HMAC_SECRET: randomUUID(),
     APP_BASE_URL: origin,
     NEXTAUTH_URL: origin,

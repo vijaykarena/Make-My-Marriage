@@ -31,7 +31,11 @@ type Props = {
   events: Ceremony[];
   taskCounts: { total: number; completed: number; overdue: number };
   expenseTotals: Totals;
-  guestCounts: { invitationUnits: number; invitedMembers: number };
+  guestCounts: {
+    invitationUnits: number;
+    invitedMembers: number;
+    submittedUnits: number;
+  };
   liveSection: ReactNode;
   refresh: ReactNode;
 };
@@ -379,13 +383,36 @@ export function PlanningDashboard({
             )}
             <h2 className="dashboard-heading">More planning tools</h2>
             <div className="dashboard-more">
-              {features.slice(4).map((feature) => (
-                <FeatureCard
-                  key={feature.id}
-                  feature={feature}
-                  sample={sample}
-                />
-              ))}
+              {features.slice(4).map((feature) =>
+                !sample && feature.id === "invitations" ? (
+                  <Link
+                    key={feature.id}
+                    className="dashboard-card"
+                    href={dashboardHref(false, "invitations")}
+                  >
+                    <span className="dashboard-card-title">
+                      <feature.icon size={20} />
+                      {feature.name}
+                      <ArrowRight size={16} />
+                    </span>
+                    <strong>
+                      {guestCounts.submittedUnits} of{" "}
+                      {guestCounts.invitationUnits}
+                    </strong>
+                    <span>
+                      Groups responded ·{" "}
+                      {guestCounts.invitationUnits - guestCounts.submittedUnits}{" "}
+                      pending
+                    </span>
+                  </Link>
+                ) : (
+                  <FeatureCard
+                    key={feature.id}
+                    feature={feature}
+                    sample={sample}
+                  />
+                ),
+              )}
             </div>
           </>
         )}

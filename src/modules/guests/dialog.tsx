@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { X } from "lucide-react";
+import Link from "next/link";
 import { GuestForm } from "./form";
 import { GuestImport } from "./import";
 import type { GuestView } from "./service";
@@ -275,6 +276,14 @@ export function GuestDialog({
                 Edit guest
               </button>
               <button onClick={() => setMode("delete")}>Remove guest</button>
+              <Link
+                href={
+                  "/dashboard?section=invitations&q=" +
+                  encodeURIComponent(guest.name)
+                }
+              >
+                View invitations
+              </Link>
             </div>
           </>
         )

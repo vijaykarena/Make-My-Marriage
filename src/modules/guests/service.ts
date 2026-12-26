@@ -50,6 +50,9 @@ export function view(row: Row, invitation: GuestInvitationRecord) {
     rsvpState: invitation.rsvpState,
     emailState: invitation.emailState,
     linkRevoked: !!invitation.revokedAt,
+    tokenVersion: invitation.tokenVersion ?? 0,
+    invitationRevision: invitation.invitationRevision,
+    rsvpDeadlineAt: invitation.rsvpDeadlineAt?.toISOString(),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -240,6 +243,18 @@ export async function changeGuest(
           updatedBy: user._id,
           revision: row.revision + 1,
         });
+        if (previous.email?.toLowerCase() !== data.email?.toLowerCase()) {
+          invitation.emailVersion++;
+          invitation.emailState = "NOT_SENT";
+          invitation.lastEmailAt = undefined;
+        }
+        for (const answer of invitation.responses) {
+          if (
+            !answer.inactiveAt &&
+            !data.eventIds.includes(String(answer.eventId))
+          )
+            answer.inactiveAt = new Date();
+        }
         if (
           data.invitedCount !== previous.invitedCount ||
           data.eventIds.join(",") !== previous.eventIds.join(",") ||
@@ -307,5 +322,18 @@ export async function detachEvent(
     { weddingId, _id: { $in: rows.map((row) => row.invitationId) } },
     { $pull: { invitedEventIds: eventId }, $inc: { invitationRevision: 1 } },
     { session },
+  );
+  await GuestInvitation.updateMany(
+    { weddingId, "responses.eventId": eventId },
+    { $set: { "responses.$[answer].inactiveAt": new Date() } },
+    {
+      session,
+      arrayFilters: [
+        {
+          "answer.eventId": new mongoose.Types.ObjectId(eventId),
+          "answer.inactiveAt": null,
+        },
+      ],
+    },
   );
 }

@@ -889,13 +889,11 @@ test("partners manage households and review a guest CSV", async ({
       "FAMILY,Mehta family,,,,BRIDE,,4," + ceremony.id + ",",
       "INDIVIDUAL,Invalid,,,,BRIDE,,2," + ceremony.id + ",",
     ];
-    await modal
-      .getByLabel("Guest CSV")
-      .setInputFiles({
-        name: "guests.csv",
-        mimeType: "text/csv",
-        buffer: Buffer.from(rows.join("\n")),
-      });
+    await modal.getByLabel("Guest CSV").setInputFiles({
+      name: "guests.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(rows.join("\n")),
+    });
     await expect(modal.getByText("2 valid · 1 invalid")).toBeVisible();
     await expect(
       modal.getByText(/Import despite possible match/),
@@ -913,6 +911,88 @@ test("partners manage households and review a guest CSV", async ({
     await expect(partner.getByRole("button", { name: /Neha/ })).toHaveCount(0);
   } finally {
     await other.close();
+  }
+});
+test("a guest can respond once and the host can correct attendance", async ({
+  page,
+  browser,
+}) => {
+  const context = await browser.newContext({
+    baseURL: process.env.WEDDING_TEST_URL,
+    extraHTTPHeaders: { "x-test-client-ip": "192.0.2.6" },
+  });
+  try {
+    await login(page, "priya");
+    await page
+      .getByRole("navigation", { name: "Wedding planning" })
+      .getByRole("link", { name: "Invitations & RSVP" })
+      .click();
+    const entry = page.getByRole("button", { name: /Mehta family/ });
+    await entry.click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Copy link" }).click();
+    const field = dialog.getByLabel("Private link");
+    await expect(field).toHaveValue(/guest-invitation#token=/);
+    const link = await field.inputValue();
+    const guest = await context.newPage();
+    await guest.goto(link);
+    await expect(guest).toHaveURL(/guest-invitation\?invite=/);
+    await expect(
+      guest.getByText("Mehta family · 4 people invited"),
+    ).toBeVisible();
+    await expect(
+      guest.getByRole("heading", { name: "Reception" }),
+    ).toBeVisible();
+    await guest.getByLabel("Attending", { exact: true }).check();
+    await guest.getByLabel("People attending").fill("3");
+    const refresh = "**/api/v1/guest/invitation";
+    await guest.route(
+      refresh,
+      (route) =>
+        route.fulfill({
+          status: 503,
+          json: { error: { code: "UNAVAILABLE" } },
+        }),
+      { times: 1 },
+    );
+    await guest.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(guest.getByText(/Your answers are still here/)).toBeVisible();
+    await expect(guest.getByLabel("People attending")).toHaveValue("3");
+    await guest.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(guest.getByText(/Your answers are still here/)).toHaveCount(0);
+    await expect(guest.getByLabel("People attending")).toHaveValue("3");
+    await guest.getByRole("button", { name: "Review RSVP" }).click();
+    await guest.getByRole("button", { name: "Confirm RSVP" }).click();
+    await expect(guest.getByText(/Your RSVP has been recorded/)).toBeVisible();
+    await guest.reload();
+    await expect(guest.getByText("3 attending")).toBeVisible();
+    await expect(
+      guest.getByRole("button", { name: "Review RSVP" }),
+    ).toHaveCount(0);
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await expect(entry).toContainText("RSVP submitted");
+    await page.getByText("Attendance by ceremony").click();
+    await expect(page.getByText(/3 attending · 4 invited/)).toBeVisible();
+    await entry.click();
+    await dialog.getByRole("button", { name: "Correct RSVP" }).click();
+    await dialog.getByLabel("People attending").fill("2");
+    await dialog.getByLabel("Reason").fill("Family called");
+    await dialog.getByRole("button", { name: "Review RSVP" }).click();
+    await dialog.getByRole("button", { name: "Confirm response" }).click();
+    await expect(page.getByText(/2 attending · 4 invited/)).toBeVisible();
+    await guest.reload();
+    await expect(guest.getByText("2 attending")).toBeVisible();
+    await entry.click();
+    await dialog.getByRole("button", { name: "Revoke link" }).click();
+    await dialog.getByRole("button", { name: "Confirm revoke" }).click();
+    await expect(
+      dialog.getByText("Link revoked.", { exact: true }),
+    ).toBeVisible();
+    await guest.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(guest.getByText(/invitation is unavailable/)).toBeVisible();
+    await expect(guest.getByText("2 attending")).toHaveCount(0);
+  } finally {
+    await context.close();
   }
 });
 test("both partners see equal administrator roles", async ({ page }) => {
